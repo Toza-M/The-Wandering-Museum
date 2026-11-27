@@ -13,7 +13,11 @@ import {
     limitMovement
 } from "./camera.js";
 
-import { COLORS } from "./config.js";
+import {
+    COLORS,
+    DIMENSIONS,
+    GARDEN
+} from "./config.js";
 
 
 /* ========================================
@@ -21,8 +25,6 @@ import { COLORS } from "./config.js";
 ======================================== */
 
 const scene = new THREE.Scene();
-
-// Outdoor sky color
 
 scene.background = new THREE.Color(0xB8D5E5);
 
@@ -61,7 +63,7 @@ document.body.appendChild(renderer.domElement);
 
 
 /* ========================================
-   4. ORBIT CONTROLS
+   4. CAMERA CONTROLS
 ======================================== */
 
 const controls = createControls(camera, renderer);
@@ -84,16 +86,27 @@ const {
 } = buildGarden(scene);
 
 
+
 /* ========================================
    7. AMBIENT LIGHTING
 ======================================== */
 
 const ambientLight = new THREE.AmbientLight(
     0xFFFFFF,
-    0.65
+    0.35
 );
 
 scene.add(ambientLight);
+
+
+const hemisphereLight = new THREE.HemisphereLight(
+    0xE5E9EF,
+    0x8C7055,
+    0.25
+);
+
+scene.add(hemisphereLight);
+
 
 
 /* ========================================
@@ -102,27 +115,41 @@ scene.add(ambientLight);
 
 const sunlight = new THREE.DirectionalLight(
     0xFFF4DF,
-    0.9
+    0.65
 );
 
-sunlight.position.set(35, 55, 45);
+sunlight.position.set(70, 100, 90);
 
 sunlight.castShadow = true;
+
+
+// Shadow resolution
 
 sunlight.shadow.mapSize.width = 2048;
 sunlight.shadow.mapSize.height = 2048;
 
-sunlight.shadow.camera.left = -80;
-sunlight.shadow.camera.right = 80;
-sunlight.shadow.camera.top = 80;
-sunlight.shadow.camera.bottom = -80;
+
+// Shadow coverage
+
+const shadowSize =
+    Math.max(GARDEN.width, GARDEN.depth) * 0.65;
+
+sunlight.shadow.camera.left = -shadowSize;
+sunlight.shadow.camera.right = shadowSize;
+
+sunlight.shadow.camera.top = shadowSize;
+sunlight.shadow.camera.bottom = -shadowSize;
 
 sunlight.shadow.camera.near = 0.5;
-sunlight.shadow.camera.far = 200;
+sunlight.shadow.camera.far = 400;
 
 sunlight.shadow.bias = -0.0005;
 
-sunlight.target.position.set(0, 0, 20);
+sunlight.target.position.set(
+    0,
+    0,
+    GARDEN.centerZ
+);
 
 scene.add(sunlight.target);
 scene.add(sunlight);
@@ -132,30 +159,80 @@ scene.add(sunlight);
    9. TEMPORARY INTERIOR LIGHTING
 ======================================== */
 
-// Main hall light
+const hallDepth =
+    DIMENSIONS.depth - DIMENSIONS.galleryDepth;
 
-const hallLight = new THREE.PointLight(
-    COLORS.light,
-    0.8,
-    65
-);
+const galleryZ =
+    -DIMENSIONS.depth / 2 +
+    DIMENSIONS.galleryDepth;
 
-hallLight.position.set(0, 8, 10);
-
-scene.add(hallLight);
+const lightHeight =
+    DIMENSIONS.height * 0.65;
 
 
-// Gallery light
+// Main hall lighting
 
-const galleryLight = new THREE.PointLight(
-    COLORS.light,
-    0.7,
-    40
-);
+const hallLightX = [
+    -DIMENSIONS.width / 4,
+    DIMENSIONS.width / 4
+];
 
-galleryLight.position.set(0, 8, -22);
 
-scene.add(galleryLight);
+// Four rows of lights
+
+for (let i = 0; i < 4; i++) {
+
+    const z =
+        galleryZ + hallDepth / 4 * (i + 0.5);
+
+    for (const x of hallLightX) {
+
+        const hallLight = new THREE.PointLight(
+            COLORS.light,
+            0.7,
+            55,
+            1
+        );
+
+        hallLight.position.set(
+            x,
+            lightHeight,
+            z
+        );
+
+        scene.add(hallLight);
+    }
+}
+
+
+// Gallery lighting
+
+const galleryCenterZ =
+    -DIMENSIONS.depth / 2 +
+    DIMENSIONS.galleryDepth / 2;
+
+
+for (const x of [
+    -DIMENSIONS.width / 3,
+    0,
+    DIMENSIONS.width / 3
+]) {
+
+    const galleryLight = new THREE.PointLight(
+        COLORS.light,
+        0.8,
+        45,
+        1
+    );
+
+    galleryLight.position.set(
+        x,
+        lightHeight,
+        galleryCenterZ
+    );
+
+    scene.add(galleryLight);
+}
 
 
 /* ========================================
@@ -206,12 +283,12 @@ function animate() {
     updateCamera(camera, controls, delta);
 
 
-    // Update orbit controls
+    // Update camera controls
 
     controls.update();
 
 
-    // Restrict movement to our property
+    // Restrict movement to property
 
     limitMovement(camera, controls);
 
