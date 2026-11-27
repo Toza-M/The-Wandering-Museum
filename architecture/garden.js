@@ -1,4 +1,3 @@
-
 import * as THREE from
     "https://cdn.jsdelivr.net/npm/three@0.117.1/build/three.module.js";
 
@@ -18,17 +17,10 @@ export function buildGarden(scene) {
     scene.add(garden);
 
 
-    // Museum boundaries
-
     const museumFront = DIMENSIONS.depth / 2;
-
     const museumBack = -DIMENSIONS.depth / 2;
 
-
-    // Garden boundaries
-
     const gardenLeft = -GARDEN.width / 2;
-
     const gardenRight = GARDEN.width / 2;
 
     const gardenFront =
@@ -39,80 +31,197 @@ export function buildGarden(scene) {
 
 
     /* ========================================
-       1. GARDEN MATERIALS
+       1. MATERIALS AND TEXTURES
     ======================================== */
 
-    const grassMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.grass,
-        roughness: 1
-    });
+    const textureLoader = new THREE.TextureLoader();
 
-    const pathMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.pathway,
-        roughness: 0.9
-    });
+
+    // A. Texture loading helper
+
+    function loadTexture(
+        filename,
+        repeatX,
+        repeatY,
+        isColor = true
+    ) {
+
+        const texture = textureLoader.load(
+            "./textures/" + filename
+        );
+
+        if (isColor) {
+            texture.encoding = THREE.sRGBEncoding;
+        }
+
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+
+        texture.repeat.set(repeatX, repeatY);
+
+        texture.anisotropy = 8;
+
+        return texture;
+    }
+
+
+    // B. Grass material
+    // Used for the ground, trees and hedges
+
+    function createGrassMaterial(repeatX, repeatY) {
+
+        return new THREE.MeshStandardMaterial({
+
+            color: 0xFFFFFF,
+
+            map: loadTexture(
+                "grassC.jpg",
+                repeatX,
+                repeatY
+            ),
+
+            normalMap: loadTexture(
+                "grassN.jpg",
+                repeatX,
+                repeatY,
+                false
+            ),
+
+            roughnessMap: loadTexture(
+                "grassR.jpg",
+                repeatX,
+                repeatY,
+                false
+            ),
+
+            normalScale: new THREE.Vector2(1, 1),
+
+            roughness: 1,
+
+            metalness: 0
+        });
+    }
+
+
+    // C. Grass ground material
+
+    const grassTileSize = 4;
+
+    const grassMaterial = createGrassMaterial(
+
+        GARDEN.width / grassTileSize,
+
+        GARDEN.depth / grassTileSize
+    );
+
+
+    // D. Tree foliage material
+    // Same grass texture with smaller repetition
+
+    const leafMaterial = createGrassMaterial(
+        4,
+        3
+    );
+
+
+    // E. Hedge material
+
+    function createHedgeMaterial(width, height, depth) {
+
+        const hedgeTileSize = 2;
+
+        const frontMaterial = createGrassMaterial(
+            width / hedgeTileSize,
+            height / hedgeTileSize
+        );
+
+        const sideMaterial = createGrassMaterial(
+            depth / hedgeTileSize,
+            height / hedgeTileSize
+        );
+
+        const topMaterial = createGrassMaterial(
+            width / hedgeTileSize,
+            depth / hedgeTileSize
+        );
+
+        return [
+            sideMaterial,
+            sideMaterial,
+            topMaterial,
+            topMaterial,
+            frontMaterial,
+            frontMaterial
+        ];
+    }
+
+
+    // F. Stone pathway material
+
+    const stoneTileSize = 2;
+
+
+    function createPathMaterial(width, depth) {
+
+        const repeatX = width / stoneTileSize;
+
+        const repeatY = depth / stoneTileSize;
+
+
+        return new THREE.MeshStandardMaterial({
+
+            color: 0xFFFFFF,
+
+            map: loadTexture(
+                "stone-path.jpg",
+                repeatX,
+                repeatY
+            ),
+
+            normalMap: loadTexture(
+                "stone-path-normal.jpg",
+                repeatX,
+                repeatY,
+                false
+            ),
+
+            roughnessMap: loadTexture(
+                "stone-path-roughness.jpg",
+                repeatX,
+                repeatY,
+                false
+            ),
+
+            normalScale: new THREE.Vector2(1, 1),
+
+            roughness: 1,
+
+            metalness: 0
+        });
+    }
+
+
+    // G. Tree trunk material
 
     const trunkMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.treeTrunk
+
+        color: GARDEN_COLORS.treeTrunk,
+
+        roughness: 0.9,
+
+        metalness: 0
     });
-
-    const leafMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.treeLeaves,
-        roughness: 0.9
-    });
-
-    const hedgeMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.hedge,
-        roughness: 1
-    });
-
-    const stoneMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.fountain,
-        roughness: 0.5
-    });
-
-    const waterMaterial = new THREE.MeshPhongMaterial({
-        color: GARDEN_COLORS.water,
-        transparent: true,
-        opacity: 0.8,
-        shininess: 100
-    });
-
-    const woodMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.benchWood
-    });
-
-    const metalMaterial = new THREE.MeshStandardMaterial({
-        color: GARDEN_COLORS.metal,
-        metalness: 0.5,
-        roughness: 0.4
-    });
-
-    const lampMaterial = new THREE.MeshBasicMaterial({
-        color: GARDEN_COLORS.lamp
-    });
-
-    const flowerMaterials = [
-
-        new THREE.MeshLambertMaterial({
-            color: GARDEN_COLORS.flowerPink
-        }),
-
-        new THREE.MeshLambertMaterial({
-            color: GARDEN_COLORS.flowerWhite
-        }),
-
-        new THREE.MeshLambertMaterial({
-            color: GARDEN_COLORS.flowerPurple
-        })
-    ];
 
 
     /* ========================================
        2. HELPER FUNCTIONS
     ======================================== */
 
-    function createMesh(geometry, material, x, y, z) {
+    function createMesh(
+        geometry,
+        material,
+        x, y, z
+    ) {
 
         const mesh = new THREE.Mesh(
             geometry,
@@ -130,114 +239,140 @@ export function buildGarden(scene) {
     }
 
 
-    function createBox(w, h, d, x, y, z, material) {
+    // Create a box
+
+    function createBox(
+        width,
+        height,
+        depth,
+        x, y, z,
+        material
+    ) {
+
+        const geometry = new THREE.BoxGeometry(
+            width,
+            height,
+            depth
+        );
 
         return createMesh(
-            new THREE.BoxGeometry(w, h, d),
+            geometry,
             material,
             x, y, z
         );
     }
 
 
+    // Create a cylinder
+
     function createCylinder(
-        top, bottom, height,
-        x, y, z, material
+        topRadius,
+        bottomRadius,
+        height,
+        x, y, z,
+        material
     ) {
 
+        const geometry = new THREE.CylinderGeometry(
+            topRadius,
+            bottomRadius,
+            height,
+            32
+        );
+
         return createMesh(
-
-            new THREE.CylinderGeometry(
-                top,
-                bottom,
-                height,
-                32
-            ),
-
+            geometry,
             material,
-
             x, y, z
         );
     }
 
 
     /* ========================================
-       3. GRASS AND GROUND
+       3. TEXTURED GRASS GROUND
     ======================================== */
 
     const ground = createBox(
 
         GARDEN.width,
+
         0.3,
+
         GARDEN.depth,
 
         0,
+
         -0.35,
+
         GARDEN.centerZ,
 
         grassMaterial
     );
 
+
+    ground.name = "Grass Ground";
+
     ground.castShadow = false;
+
+    ground.receiveShadow = true;
 
 
     /* ========================================
        4. STONE PATHWAYS
     ======================================== */
 
-    // Main pathway from garden to museum
+    // A. Main entrance pathway
 
     const pathStart = museumFront + 10;
 
     const pathLength = gardenFront - pathStart;
 
+
     createBox(
 
         GARDEN.pathwayWidth,
+
         0.2,
+
         pathLength,
 
         0,
+
         -0.1,
+
         pathStart + pathLength / 2,
 
-        pathMaterial
+        createPathMaterial(
+            GARDEN.pathwayWidth,
+            pathLength
+        )
     );
 
 
-    // Horizontal pathway
+    // B. Horizontal garden pathway
 
     createBox(
 
         GARDEN.width - 24,
+
         0.2,
+
         6,
 
         0,
+
         -0.09,
+
         GARDEN.fountainZ,
 
-        pathMaterial
+        createPathMaterial(
+            GARDEN.width - 24,
+            6
+        )
     );
 
 
-    // Circular pathway around fountain
-
-    createCylinder(
-
-        GARDEN.fountainRadius + 5,
-        GARDEN.fountainRadius + 5,
-        0.22,
-
-        0,
-        -0.09,
-        GARDEN.fountainZ,
-
-        pathMaterial
-    );
-
-
-    // Side pathway dimensions
+    // C. Side pathways
 
     const sidePathX =
         DIMENSIONS.width / 2 + 10;
@@ -246,119 +381,151 @@ export function buildGarden(scene) {
         DIMENSIONS.depth + 20;
 
 
-    // Left pathway beside museum
+    const sidePathMaterial =
+        createPathMaterial(
+            6,
+            sidePathLength
+        );
+
+
+    // Left pathway
 
     createBox(
 
         6,
+
         0.2,
+
         sidePathLength,
 
         -sidePathX,
+
         -0.1,
+
         0,
 
-        pathMaterial
+        sidePathMaterial
     );
 
 
-    // Right pathway beside museum
+    // Right pathway
 
     createBox(
 
         6,
+
         0.2,
+
         sidePathLength,
 
         sidePathX,
+
         -0.1,
+
         0,
 
-        pathMaterial
+        sidePathMaterial
     );
 
 
-    // Connect side pathways to entrance
+    // D. Connecting pathway in front of the museum
 
     createBox(
 
         sidePathX * 2 + 6,
+
         0.2,
+
         6,
 
         0,
+
         -0.09,
+
         museumFront + 10,
 
-        pathMaterial
+        createPathMaterial(
+            sidePathX * 2 + 6,
+            6
+        )
     );
 
 
     /* ========================================
-       5. TREES
+       5. TEXTURED TREES
     ======================================== */
 
     function createTree(x, z) {
 
-        const treeScale = GARDEN.treeHeight / 7.2;
+        const treeScale =
+            GARDEN.treeHeight / 7.2;
 
 
-        // Tree trunk
+        // A. Wooden tree trunk
 
         createCylinder(
 
             0.25 * treeScale,
+
             0.4 * treeScale,
+
             3 * treeScale,
 
             x,
+
             1.5 * treeScale - 0.2,
+
             z,
 
             trunkMaterial
         );
 
 
-        // Main leaves
+        // B. Main tree foliage
 
         const leaves = createMesh(
 
             new THREE.SphereGeometry(
                 1.8 * treeScale,
-                16,
-                12
+                32,
+                24
             ),
 
             leafMaterial,
 
             x,
+
             4.5 * treeScale - 0.2,
+
             z
         );
+
 
         leaves.scale.set(1, 1.4, 1);
 
 
-        // Upper leaves
+        // C. Upper tree foliage
 
         createMesh(
 
             new THREE.SphereGeometry(
                 1.2 * treeScale,
-                16,
-                12
+                32,
+                24
             ),
 
             leafMaterial,
 
             x,
+
             6 * treeScale - 0.2,
+
             z
         );
     }
 
 
-    // Trees along property boundaries
+    // Trees along the left and right garden sides
 
     for (
         let z = gardenBack + 10;
@@ -366,9 +533,15 @@ export function buildGarden(scene) {
         z += 12
     ) {
 
-        createTree(gardenLeft + 8, z);
+        createTree(
+            gardenLeft + 8,
+            z
+        );
 
-        createTree(gardenRight - 8, z);
+        createTree(
+            gardenRight - 8,
+            z
+        );
     }
 
 
@@ -380,34 +553,57 @@ export function buildGarden(scene) {
         x += 12
     ) {
 
-        createTree(x, museumBack - 10);
+        createTree(
+            x,
+            museumBack - 10
+        );
     }
 
 
-    // Trees near garden entrance
+    // Trees beside the garden entrance
 
-    createTree(-16, gardenFront - 10);
+    createTree(
+        -16,
+        gardenFront - 10
+    );
 
-    createTree(16, gardenFront - 10);
+    createTree(
+        16,
+        gardenFront - 10
+    );
 
 
     /* ========================================
-       6. HEDGES
+       6. TEXTURED GARDEN HEDGES
     ======================================== */
 
     function createHedge(
-        w, d, x, z,
+        width,
+        depth,
+        x,
+        z,
         height = GARDEN.hedgeHeight
     ) {
 
+        const hedgeMaterial = createHedgeMaterial(
+            width,
+            height,
+            depth
+        );
+
+
         createBox(
 
-            w,
+            width,
+
             height,
-            d,
+
+            depth,
 
             x,
+
             height / 2 - 0.2,
+
             z,
 
             hedgeMaterial
@@ -415,49 +611,57 @@ export function buildGarden(scene) {
     }
 
 
-    // Left boundary hedge
+    // A. Left hedge
 
     createHedge(
 
         2,
+
         GARDEN.depth - 4,
 
         gardenLeft + 2,
+
         GARDEN.centerZ
     );
 
 
-    // Right boundary hedge
+    // B. Right hedge
 
     createHedge(
 
         2,
+
         GARDEN.depth - 4,
 
         gardenRight - 2,
+
         GARDEN.centerZ
     );
 
 
-    // Back boundary hedge
+    // C. Back hedge
 
     createHedge(
 
         GARDEN.width - 4,
+
         2,
 
         0,
+
         gardenBack + 2
     );
 
 
-    // Front boundary with open entrance
+    // D. Front hedge with an entrance opening
 
     const openingWidth =
         GARDEN.pathwayWidth + 4;
 
+
     const hedgeWidth =
         (GARDEN.width - 4 - openingWidth) / 2;
+
 
     const hedgeX =
         openingWidth / 2 + hedgeWidth / 2;
@@ -468,9 +672,11 @@ export function buildGarden(scene) {
     createHedge(
 
         hedgeWidth,
+
         2,
 
         -hedgeX,
+
         gardenFront - 2
     );
 
@@ -480,598 +686,18 @@ export function buildGarden(scene) {
     createHedge(
 
         hedgeWidth,
+
         2,
 
         hedgeX,
+
         gardenFront - 2
     );
 
 
     /* ========================================
-       7. FLOWER BEDS
+       7. RETURN GARDEN
     ======================================== */
 
-    // Reusable flower geometries
-
-    const stemGeometry = new THREE.CylinderGeometry(
-        0.025,
-        0.025,
-        0.4,
-        6
-    );
-
-    const flowerGeometry = new THREE.SphereGeometry(
-        0.14,
-        8,
-        6
-    );
-
-
-    function createFlower(x, z, material) {
-
-        // Flower stem
-
-        createMesh(
-
-            stemGeometry,
-
-            hedgeMaterial,
-
-            x,
-            0.15,
-            z
-        );
-
-
-        // Flower head
-
-        createMesh(
-
-            flowerGeometry,
-
-            material,
-
-            x,
-            0.42,
-            z
-        );
-    }
-
-
-    function createFlowerBed(x, z) {
-
-        // Short hedges surrounding flowers
-
-        createHedge(14, 0.8, x, z - 4, 0.8);
-
-        createHedge(14, 0.8, x, z + 4, 0.8);
-
-        createHedge(0.8, 8, x - 7, z, 0.8);
-
-        createHedge(0.8, 8, x + 7, z, 0.8);
-
-
-        // Rows of flowers
-
-        for (let i = -5; i <= 5; i += 1.5) {
-
-            for (let j = -2; j <= 2; j += 1.3) {
-
-                const index = Math.floor(
-
-                    Math.random() *
-                    flowerMaterials.length
-                );
-
-                createFlower(
-
-                    x + i,
-                    z + j,
-
-                    flowerMaterials[index]
-                );
-            }
-        }
-    }
-
-
-    // Four symmetrical flower beds
-
-    createFlowerBed(
-        -28,
-        GARDEN.fountainZ - 13
-    );
-
-    createFlowerBed(
-        28,
-        GARDEN.fountainZ - 13
-    );
-
-    createFlowerBed(
-        -28,
-        GARDEN.fountainZ + 13
-    );
-
-    createFlowerBed(
-        28,
-        GARDEN.fountainZ + 13
-    );
-
-
-    /* ========================================
-       8. CENTRAL FOUNTAIN
-    ======================================== */
-
-    const fountainZ = GARDEN.fountainZ;
-
-    const fountainRadius = GARDEN.fountainRadius;
-
-
-    // Fountain base
-
-    createCylinder(
-
-        fountainRadius,
-        fountainRadius + 0.3,
-        0.4,
-
-        0,
-        0.2,
-        fountainZ,
-
-        stoneMaterial
-    );
-
-
-    // Circular fountain border
-
-    const fountainBorder = createMesh(
-
-        new THREE.TorusGeometry(
-
-            fountainRadius - 0.3,
-            0.35,
-            12,
-            64
-        ),
-
-        stoneMaterial,
-
-        0,
-        0.65,
-        fountainZ
-    );
-
-    fountainBorder.rotation.x = Math.PI / 2;
-
-
-    // Water surface
-
-    const water = createCylinder(
-
-        fountainRadius - 0.65,
-        fountainRadius - 0.65,
-        0.15,
-
-        0,
-        0.5,
-        fountainZ,
-
-        waterMaterial
-    );
-
-    water.castShadow = false;
-
-
-    // Central fountain pedestal
-
-    createCylinder(
-
-        0.65,
-        1.2,
-        2.5,
-
-        0,
-        1.65,
-        fountainZ,
-
-        stoneMaterial
-    );
-
-
-    // Upper fountain bowl
-
-    createCylinder(
-
-        1.5,
-        0.65,
-        0.5,
-
-        0,
-        3.1,
-        fountainZ,
-
-        stoneMaterial
-    );
-
-
-    // Fountain top
-
-    createMesh(
-
-        new THREE.SphereGeometry(
-            0.35,
-            16,
-            12
-        ),
-
-        stoneMaterial,
-
-        0,
-        3.6,
-        fountainZ
-    );
-
-
-    /* ========================================
-       9. FOUNTAIN WATER PARTICLES
-    ======================================== */
-
-    const particleCount = 300;
-
-    const positions = new Float32Array(
-        particleCount * 3
-    );
-
-    const particleGeometry =
-        new THREE.BufferGeometry();
-
-    particleGeometry.setAttribute(
-
-        "position",
-
-        new THREE.BufferAttribute(
-            positions,
-            3
-        )
-    );
-
-
-    const particleMaterial = new THREE.PointsMaterial({
-
-        color: 0xBCEAFF,
-
-        size: 0.12,
-
-        transparent: true,
-
-        opacity: 0.85
-    });
-
-
-    const waterParticles = new THREE.Points(
-
-        particleGeometry,
-
-        particleMaterial
-    );
-
-    waterParticles.frustumCulled = false;
-
-    garden.add(waterParticles);
-
-
-    /* ========================================
-       10. GARDEN BENCHES
-    ======================================== */
-
-    function createBench(x, z, rotation) {
-
-        const bench = new THREE.Group();
-
-
-        function benchPart(
-            w, h, d,
-            px, py, pz,
-            material
-        ) {
-
-            const mesh = new THREE.Mesh(
-
-                new THREE.BoxGeometry(w, h, d),
-
-                material
-            );
-
-            mesh.position.set(px, py, pz);
-
-            mesh.castShadow = true;
-
-            mesh.receiveShadow = true;
-
-            bench.add(mesh);
-        }
-
-
-        // Wooden seat
-
-        benchPart(
-
-            3, 0.15, 0.9,
-
-            0, 0.8, 0,
-
-            woodMaterial
-        );
-
-
-        // Wooden backrest
-
-        benchPart(
-
-            3, 0.65, 0.15,
-
-            0, 1.3, -0.4,
-
-            woodMaterial
-        );
-
-
-        // Four metal legs
-
-        for (const px of [-1.2, 1.2]) {
-
-            for (const pz of [-0.3, 0.3]) {
-
-                benchPart(
-
-                    0.15, 0.8, 0.15,
-
-                    px, 0.4, pz,
-
-                    metalMaterial
-                );
-            }
-        }
-
-
-        // Backrest supports
-
-        for (const px of [-1.2, 1.2]) {
-
-            benchPart(
-
-                0.12, 0.7, 0.12,
-
-                px, 1.1, -0.4,
-
-                metalMaterial
-            );
-        }
-
-
-        bench.position.set(x, 0, z);
-
-        bench.rotation.y = rotation;
-
-        garden.add(bench);
-    }
-
-
-    // Benches facing the fountain
-
-    const benchX =
-        GARDEN.fountainRadius + 7;
-
-
-    createBench(
-
-        -benchX,
-
-        fountainZ - 6,
-
-        Math.PI / 2
-    );
-
-
-    createBench(
-
-        benchX,
-
-        fountainZ - 6,
-
-        -Math.PI / 2
-    );
-
-
-    createBench(
-
-        -benchX,
-
-        fountainZ + 6,
-
-        Math.PI / 2
-    );
-
-
-    createBench(
-
-        benchX,
-
-        fountainZ + 6,
-
-        -Math.PI / 2
-    );
-
-
-    /* ========================================
-       11. GARDEN LAMPS
-    ======================================== */
-
-    function createLamp(x, z) {
-
-        // Lamp base
-
-        createCylinder(
-
-            0.3, 0.45, 0.3,
-
-            x, 0.15, z,
-
-            metalMaterial
-        );
-
-
-        // Lamp pole
-
-        createCylinder(
-
-            0.08, 0.12, 3.5,
-
-            x, 1.9, z,
-
-            metalMaterial
-        );
-
-
-        // Lamp housing
-
-        createBox(
-
-            0.6, 0.7, 0.6,
-
-            x, 3.9, z,
-
-            lampMaterial
-        );
-
-
-        // Lamp roof
-
-        createMesh(
-
-            new THREE.ConeGeometry(
-                0.5,
-                0.4,
-                4
-            ),
-
-            metalMaterial,
-
-            x, 4.45, z
-        );
-
-
-        // Decorative top
-
-        createMesh(
-
-            new THREE.SphereGeometry(
-                0.1,
-                8,
-                8
-            ),
-
-            metalMaterial,
-
-            x, 4.7, z
-        );
-    }
-
-
-    // Lamps along main pathway
-
-    const lampX =
-        GARDEN.pathwayWidth / 2 + 2;
-
-
-    for (const z of [
-
-        museumFront + 12,
-
-        museumFront + 18,
-
-        fountainZ + 18,
-
-        gardenFront - 8
-
-    ]) {
-
-        createLamp(-lampX, z);
-
-        createLamp(lampX, z);
-    }
-
-
-    /* ========================================
-       12. FOUNTAIN ANIMATION
-    ======================================== */
-
-    function updateGarden(time) {
-
-        for (let i = 0; i < particleCount; i++) {
-
-            const angle =
-
-                (i / particleCount) *
-                Math.PI * 2;
-
-
-            const progress =
-
-                (time * 0.65 +
-                i / particleCount) % 1;
-
-
-            const radius =
-
-                progress *
-                (fountainRadius - 1.2);
-
-
-            // Horizontal water movement
-
-            positions[i * 3] =
-
-                Math.cos(angle) * radius;
-
-
-            positions[i * 3 + 2] =
-
-                fountainZ +
-                Math.sin(angle) * radius;
-
-
-            // Curved water trajectory
-
-            positions[i * 3 + 1] =
-
-                3.8 * (1 - progress) +
-
-                0.6 * progress +
-
-                8 * progress * (1 - progress);
-        }
-
-
-        particleGeometry.attributes.position.needsUpdate =
-            true;
-    }
-
-
-    // Set initial particle positions
-
-    updateGarden(0);
-
-
-    /* ========================================
-       13. RETURN GARDEN
-    ======================================== */
-
-    return {
-
-        garden,
-
-        updateGarden
-    };
+    return { garden };
 }

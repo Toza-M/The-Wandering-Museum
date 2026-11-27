@@ -1,4 +1,3 @@
-
 import * as THREE from
     "https://cdn.jsdelivr.net/npm/three@0.117.1/build/three.module.js";
 
@@ -80,11 +79,7 @@ const museum = buildMuseum(scene);
    6. BUILD GARDEN
 ======================================== */
 
-const {
-    garden,
-    updateGarden
-} = buildGarden(scene);
-
+const { garden } = buildGarden(scene);
 
 
 /* ========================================
@@ -106,7 +101,6 @@ const hemisphereLight = new THREE.HemisphereLight(
 );
 
 scene.add(hemisphereLight);
-
 
 
 /* ========================================
@@ -270,12 +264,13 @@ function animate() {
 
     const delta = clock.getDelta();
 
-    const time = clock.elapsedTime;
 
+    // Animate museum clock
 
-    // Animate fountain water
+    if (typeof museum.userData.updateClock === "function") {
 
-    updateGarden(time);
+        museum.userData.updateClock();
+    }
 
 
     // Update keyboard movement
