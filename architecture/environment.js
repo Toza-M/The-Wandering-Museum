@@ -18,6 +18,12 @@ export function buildMuseum(scene) {
     const H = DIMENSIONS.height;
     const T = DIMENSIONS.wallThickness;
 
+    const galleryZ = -D / 2 + DIMENSIONS.galleryDepth;
+
+    const hallDepth = D - DIMENSIONS.galleryDepth;
+
+    const hallCenterZ = (galleryZ + D / 2) / 2;
+
 
     /* ========================================
        1. MATERIALS
@@ -49,7 +55,8 @@ export function buildMuseum(scene) {
     });
 
     const galleryMaterial = new THREE.MeshStandardMaterial({
-        color: COLORS.galleryWall
+        color: COLORS.galleryWall,
+        roughness: 0.8
     });
 
     const ceilingMaterial = new THREE.MeshStandardMaterial({
@@ -94,11 +101,16 @@ export function buildMuseum(scene) {
         floorMaterial
     );
 
+
     // Outside entrance platform
 
     createBox(
-        12, 0.3, 8,
-        0, -0.15, 34,
+        DIMENSIONS.entranceWidth + 6,
+        0.3,
+        10,
+
+        0, -0.15, D / 2 + 5,
+
         floorMaterial
     );
 
@@ -115,6 +127,7 @@ export function buildMuseum(scene) {
         wallMaterial
     );
 
+
     // Right wall
 
     createBox(
@@ -122,6 +135,7 @@ export function buildMuseum(scene) {
         W / 2, H / 2, 0,
         wallMaterial
     );
+
 
     // Back wall
 
@@ -136,35 +150,56 @@ export function buildMuseum(scene) {
        5. FRONT WALL AND MAIN ENTRANCE
     ======================================== */
 
-    const entranceWidth = DIMENSIONS.entranceWidth;
+    const entranceWidth =
+        DIMENSIONS.entranceWidth;
 
-    const frontWallWidth = (W - entranceWidth) / 2;
+    const entranceHeight =
+        DIMENSIONS.entranceHeight;
+
+    const frontWallWidth =
+        (W - entranceWidth) / 2;
+
 
     // Left side of entrance
 
     createBox(
         frontWallWidth, H, T,
+
         -(entranceWidth / 2 + frontWallWidth / 2),
         H / 2,
         D / 2,
+
         wallMaterial
     );
+
 
     // Right side of entrance
 
     createBox(
         frontWallWidth, H, T,
+
         entranceWidth / 2 + frontWallWidth / 2,
         H / 2,
         D / 2,
+
         wallMaterial
     );
 
+
     // Upper part of entrance
 
+    const entranceUpperHeight =
+        H - entranceHeight;
+
     createBox(
-        entranceWidth, 3, T,
-        0, 8.5, D / 2,
+        entranceWidth,
+        entranceUpperHeight,
+        T,
+
+        0,
+        entranceHeight + entranceUpperHeight / 2,
+        D / 2,
+
         wallMaterial
     );
 
@@ -173,39 +208,56 @@ export function buildMuseum(scene) {
        6. ART GALLERY PARTITION WALL
     ======================================== */
 
-    const galleryZ = -D / 2 + DIMENSIONS.galleryDepth;
-
     const galleryEntrance =
         DIMENSIONS.galleryEntranceWidth;
 
+    const galleryEntranceHeight =
+        DIMENSIONS.galleryEntranceHeight;
+
     const galleryWallWidth =
         (W - galleryEntrance) / 2;
+
 
     // Left partition wall
 
     createBox(
         galleryWallWidth, H, T,
+
         -(galleryEntrance / 2 + galleryWallWidth / 2),
         H / 2,
         galleryZ,
+
         galleryMaterial
     );
+
 
     // Right partition wall
 
     createBox(
         galleryWallWidth, H, T,
+
         galleryEntrance / 2 + galleryWallWidth / 2,
         H / 2,
         galleryZ,
+
         galleryMaterial
     );
 
+
     // Upper part of gallery entrance
 
+    const galleryUpperHeight =
+        H - galleryEntranceHeight;
+
     createBox(
-        galleryEntrance, 3, T,
-        0, 8.5, galleryZ,
+        galleryEntrance,
+        galleryUpperHeight,
+        T,
+
+        0,
+        galleryEntranceHeight + galleryUpperHeight / 2,
+        galleryZ,
+
         galleryMaterial
     );
 
@@ -216,21 +268,40 @@ export function buildMuseum(scene) {
 
     function createColumn(x, z) {
 
+        const radius = DIMENSIONS.columnRadius;
+
+        const columnHeight = H;
+
+        const baseHeight = 0.8;
+
+        const capitalHeight = 0.8;
+
+        const shaftHeight =
+            columnHeight - baseHeight - capitalHeight;
+
+
         // Column base
 
         createBox(
-            1.8, 0.4, 1.8,
-            x, 0.2, z,
+            radius * 3,
+            baseHeight,
+            radius * 3,
+
+            x,
+            baseHeight / 2,
+            z,
+
             columnMaterial
         );
+
 
         // Main cylindrical column
 
         const geometry = new THREE.CylinderGeometry(
-            0.5,
-            0.6,
-            8.7,
-            32
+            radius * 0.85,
+            radius,
+            shaftHeight,
+            48
         );
 
         const column = new THREE.Mesh(
@@ -238,44 +309,92 @@ export function buildMuseum(scene) {
             columnMaterial
         );
 
-        column.position.set(x, 4.75, z);
+        column.position.set(
+            x,
+            baseHeight + shaftHeight / 2,
+            z
+        );
 
         column.castShadow = true;
         column.receiveShadow = true;
 
         museum.add(column);
 
+
         // Column capital
 
         createBox(
-            1.6, 0.4, 1.6,
-            x, 9.3, z,
+            radius * 2.8,
+            capitalHeight,
+            radius * 2.8,
+
+            x,
+            columnHeight - capitalHeight / 2,
+            z,
+
             columnMaterial
         );
 
-        // Gold decoration
+
+        // Upper gold decoration
 
         createBox(
-            1.65, 0.12, 1.65,
-            x, 9.05, z,
+            radius * 2.85,
+            0.2,
+            radius * 2.85,
+
+            x,
+            columnHeight - capitalHeight,
+            z,
+
             goldMaterial
         );
 
+
+        // Lower gold decoration
+
         createBox(
-            1.85, 0.1, 1.85,
-            x, 0.4, z,
+            radius * 3.05,
+            0.15,
+            radius * 3.05,
+
+            x,
+            baseHeight,
+            z,
+
             goldMaterial
         );
     }
 
-    // Symmetrical columns
 
-    const columnPositions = [-10, 4, 18, 27];
+    // Symmetrical column positions
+
+    const columnPositions = [];
+
+    const numberOfRows = 5;
+
+    const columnSpacing =
+        hallDepth / numberOfRows;
+
+
+    for (let i = 0; i < numberOfRows; i++) {
+
+        columnPositions.push(
+            galleryZ + columnSpacing * (i + 0.5)
+        );
+    }
+
+
+    // Distance from central pathway
+
+    const columnX = DIMENSIONS.carpetWidth / 2 + 3;
+
 
     columnPositions.forEach(z => {
 
-        createColumn(-4.5, z);
-        createColumn(4.5, z);
+        createColumn(-columnX, z);
+
+        createColumn(columnX, z);
 
     });
 
@@ -284,47 +403,97 @@ export function buildMuseum(scene) {
        8. CARPET PATHWAYS
     ======================================== */
 
+    const carpetWidth =
+        DIMENSIONS.carpetWidth;
+
+    const sideCarpetWidth =
+        DIMENSIONS.sideCarpetWidth;
+
+    const crossCarpetLength =
+        W - 8;
+
+    const crossCarpetZ =
+        hallCenterZ;
+
+
     // Main burgundy carpet
 
     createBox(
-        4, 0.025, 60,
+        carpetWidth,
+        0.025,
+        D - T,
+
         0, 0.013, 0,
+
         carpetMaterial
     );
 
-    // Cross pathway separating the sections
+
+    // Cross pathway
 
     createBox(
-        36, 0.025, 3,
-        0, 0.014, 7,
+        crossCarpetLength,
+        0.025,
+        sideCarpetWidth,
+
+        0, 0.014, crossCarpetZ,
+
         carpetMaterial
     );
+
 
     // Gold borders of main carpet
 
+    const carpetBorderX =
+        carpetWidth / 2 - 0.15;
+
+
     createBox(
-        0.08, 0.03, 60,
-        -1.85, 0.016, 0,
+        0.12, 0.03, D - T,
+
+        -carpetBorderX,
+        0.016,
+        0,
+
         goldMaterial
     );
 
+
     createBox(
-        0.08, 0.03, 60,
-        1.85, 0.016, 0,
+        0.12, 0.03, D - T,
+
+        carpetBorderX,
+        0.016,
+        0,
+
         goldMaterial
     );
+
 
     // Gold borders of cross pathway
 
+    const sideBorder =
+        sideCarpetWidth / 2 - 0.15;
+
+
     createBox(
-        36, 0.03, 0.08,
-        0, 0.017, 5.65,
+        crossCarpetLength, 0.03, 0.12,
+
+        0,
+        0.017,
+        crossCarpetZ - sideBorder,
+
         goldMaterial
     );
 
+
     createBox(
-        36, 0.03, 0.08,
-        0, 0.017, 8.35,
+        crossCarpetLength, 0.03, 0.12,
+
+        0,
+        0.017,
+        crossCarpetZ + sideBorder,
+
         goldMaterial
     );
 
@@ -333,67 +502,139 @@ export function buildMuseum(scene) {
        9. ENTRANCE DECORATIONS
     ======================================== */
 
-    function decorateEntrance(width, z) {
+    function decorateEntrance(width, height, z) {
+
+        const pillarWidth = 1.2;
+
 
         // Left decorative pillar
 
         createBox(
-            0.5, 7, 0.8,
-            -width / 2 - 0.25, 3.5, z,
+            pillarWidth,
+            height,
+            1.5,
+
+            -width / 2 - pillarWidth / 2,
+            height / 2,
+            z,
+
             columnMaterial
         );
+
 
         // Right decorative pillar
 
         createBox(
-            0.5, 7, 0.8,
-            width / 2 + 0.25, 3.5, z,
+            pillarWidth,
+            height,
+            1.5,
+
+            width / 2 + pillarWidth / 2,
+            height / 2,
+            z,
+
             columnMaterial
         );
+
 
         // Golden horizontal decoration
 
         createBox(
-            width + 1, 0.2, 0.8,
-            0, 7.1, z,
+            width + pillarWidth * 2,
+            0.35,
+            1.6,
+
+            0,
+            height + 0.175,
+            z,
+
             goldMaterial
+        );
+
+
+        // Decorative upper stone frame
+
+        createBox(
+            width + pillarWidth * 2 + 0.5,
+            0.6,
+            1.8,
+
+            0,
+            height + 0.65,
+            z,
+
+            columnMaterial
         );
     }
 
-    decorateEntrance(entranceWidth, D / 2);
 
-    decorateEntrance(galleryEntrance, galleryZ);
+    decorateEntrance(
+        entranceWidth,
+        entranceHeight,
+        D / 2
+    );
+
+
+    decorateEntrance(
+        galleryEntrance,
+        galleryEntranceHeight,
+        galleryZ
+    );
 
 
     /* ========================================
        10. WALL DECORATIONS
     ======================================== */
 
-    // Left wall gold strip
+    // Horizontal decorative wall strips
 
-    createBox(
-        0.08, 0.12, D,
-        -W / 2 + T / 2 + 0.04,
-        8.5, 0,
-        goldMaterial
-    );
+    const stripHeights = [
+        1.2,
+        H * 0.45,
+        H - 2
+    ];
 
-    // Right wall gold strip
 
-    createBox(
-        0.08, 0.12, D,
-        W / 2 - T / 2 - 0.04,
-        8.5, 0,
-        goldMaterial
-    );
+    stripHeights.forEach(y => {
 
-    // Back wall gold strip
+        // Left wall
 
-    createBox(
-        W, 0.12, 0.08,
-        0, 8.5, -D / 2 + T / 2 + 0.04,
-        goldMaterial
-    );
+        createBox(
+            0.12, 0.2, D,
+
+            -W / 2 + T / 2 + 0.06,
+            y,
+            0,
+
+            goldMaterial
+        );
+
+
+        // Right wall
+
+        createBox(
+            0.12, 0.2, D,
+
+            W / 2 - T / 2 - 0.06,
+            y,
+            0,
+
+            goldMaterial
+        );
+
+
+        // Back wall
+
+        createBox(
+            W, 0.2, 0.12,
+
+            0,
+            y,
+            -D / 2 + T / 2 + 0.06,
+
+            goldMaterial
+        );
+    });
 
 
     /* ========================================
@@ -402,13 +643,13 @@ export function buildMuseum(scene) {
 
     const ceiling = createBox(
         W, 0.3, D,
+
         0, H + 0.15, 0,
+
         ceilingMaterial
     );
 
     ceiling.name = "Ceiling";
-
-    // Disable ceiling shadows during initial testing
 
     ceiling.castShadow = false;
 
@@ -417,11 +658,41 @@ export function buildMuseum(scene) {
        12. CEILING DECORATIONS
     ======================================== */
 
-    for (let z = -26; z <= 26; z += 8) {
+    // Horizontal ceiling beams
+
+    for (let z = -D / 2 + 5;
+         z < D / 2;
+         z += 10) {
 
         createBox(
-            W - 0.5, 0.3, 0.5,
-            0, H - 0.15, z,
+            W - T,
+            0.6,
+            0.8,
+
+            0,
+            H - 0.3,
+            z,
+
+            columnMaterial
+        );
+    }
+
+
+    // Longitudinal ceiling beams
+
+    for (let x = -W / 2 + 10;
+         x < W / 2;
+         x += 10) {
+
+        createBox(
+            0.8,
+            0.6,
+            D - T,
+
+            x,
+            H - 0.3,
+            0,
+
             columnMaterial
         );
     }

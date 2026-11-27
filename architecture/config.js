@@ -6,65 +6,81 @@
 // 1. MUSEUM DIMENSIONS
 
 export const DIMENSIONS = {
-    width: 40,
-    depth: 60,
-    height: 10,
+    width: 80,
+    depth: 100,
+    height: 30,
     wallThickness: 0.4,
 
-    mainHallDepth: 44,
+    mainHallDepth: 84,
     galleryDepth: 16,
 
-    entranceWidth: 8,
-    galleryEntranceWidth: 6,
+    entranceWidth: 14,
+    entranceHeight: 16,
 
-    columnRadius: 0.6,
-    columnHeight: 9.5,
+    galleryEntranceWidth: 10,
+    galleryEntranceHeight: 14,
 
-    carpetWidth: 4,
-    sideCarpetWidth: 3
+    columnRadius: 1.2,
+    columnHeight: 30,
+
+    carpetWidth: 8,
+    sideCarpetWidth: 6
 };
 
 
-// 2. MUSEUM COLORS
+
+/* ========================================
+   2. MUSEUM COLORS
+======================================== */
 
 export const COLORS = {
-    wall: 0xE8DCC5,
-    floor: 0xF5EFE6,
-    column: 0xC5AD8A,
-    gold: 0xC6A15B,
-    carpet: 0x722D38,
-    darkWood: 0x594638,
-    galleryWall: 0xD4C0A0,
-    ceiling: 0xFAF5E9,
-    light: 0xFFF1D6,
-    background: 0xB8B3AA
+
+    wall: 0xA68B72,
+
+    floor: 0xB9A58C,
+
+    column: 0x80664E,
+
+    gold: 0xB89148,
+
+    carpet: 0x591F30,
+
+    darkWood: 0x493326,
+
+    galleryWall: 0x796657,
+
+    ceiling: 0xC4B29B,
+
+    light: 0xFFE4BF,
+
+    background: 0xA69C90
 };
+
 
 
 // 3. EXHIBITION SECTION POSITIONS
 
 export const SECTIONS = {
     jewelry: {
-        x: -10, y: 0, z: -6
+        x: -22, y: 0, z: -14
     },
 
     armory: {
-        x: 10, y: 0, z: -6
+        x: 22, y: 0, z: -14
     },
 
     artifacts: {
-        x: -10, y: 0, z: 20
+        x: -22, y: 0, z: 30
     },
 
     textiles: {
-        x: 10, y: 0, z: 20
+        x: 22, y: 0, z: 30
     },
 
     gallery: {
-        x: 0, y: 0, z: -22
+        x: 0, y: 0, z: -42
     }
 };
-
 
 
 // 4. PLAYER STARTING POSITION
@@ -72,47 +88,59 @@ export const SECTIONS = {
 export const SPAWN = {
     x: 0,
     y: 1.7,
-    z: 83
+    z: 120
 };
 
 
 // 5. GARDEN DIMENSIONS
 
 export const GARDEN = {
-    width: 100,
-    depth: 140,
+    width: 160,
+    depth: 200,
 
-    centerZ: 20,
+    centerZ: 30,
 
-    pathwayWidth: 8,
+    pathwayWidth: 12,
 
-    fountainRadius: 5,
-    fountainZ: 60,
+    fountainRadius: 7,
+    fountainZ: 85,
 
-    treeHeight: 7,
-    hedgeHeight: 1.2
+    treeHeight: 10,
+    hedgeHeight: 5
 };
 
 
-// 6. GARDEN COLORS
+
+/* ========================================
+   6. GARDEN COLORS
+======================================== */
 
 export const GARDEN_COLORS = {
-    grass: 0x729653,
-    pathway: 0xD9C9AD,
 
-    treeTrunk: 0x59402D,
-    treeLeaves: 0x395B40,
-    hedge: 0x426B35,
+    grass: 0x526B3C,
 
-    fountain: 0xE8DCC5,
-    water: 0x70B8CC,
+    pathway: 0xAD987D,
 
-    benchWood: 0x795438,
-    metal: 0x303630,
+    treeTrunk: 0x493326,
 
-    flowerPink: 0xD9819B,
-    flowerWhite: 0xFFF5E6,
-    flowerPurple: 0x9674BD,
+    treeLeaves: 0x304D32,
 
-    lamp: 0xFFF1B8
+    hedge: 0x29452F,
+
+    fountain: 0xB5A18A,
+
+    water: 0x528C9A,
+
+    benchWood: 0x60432E,
+
+    metal: 0x292723,
+
+    flowerPink: 0xB05D78,
+
+    flowerWhite: 0xE5D8C4,
+
+    flowerPurple: 0x785580,
+
+    lamp: 0xFFD99A
 };
+

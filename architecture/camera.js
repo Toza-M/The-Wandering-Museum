@@ -8,13 +8,15 @@ import { PointerLockControls } from
 import { OrbitControls } from
     "https://cdn.jsdelivr.net/npm/three@0.117.1/examples/jsm/controls/OrbitControls.js";
 
+import { DIMENSIONS, GARDEN, SPAWN } from "./config.js";
+
 
 /* ========================================
    1. CAMERA SETTINGS
 ======================================== */
 
-const EYE_HEIGHT = 1.7;
-const MOVEMENT_SPEED = 8;
+const EYE_HEIGHT = SPAWN.y;
+const MOVEMENT_SPEED = 14;
 
 let orbitMode = false;
 
@@ -26,19 +28,23 @@ let orbitMode = false;
 export function createCamera() {
 
     const camera = new THREE.PerspectiveCamera(
-        70,
+        75,
         window.innerWidth / window.innerHeight,
         0.05,
         1000
     );
 
-    // Starting position inside the garden
+    camera.position.set(
+        SPAWN.x,
+        SPAWN.y,
+        SPAWN.z
+    );
 
-    camera.position.set(0, EYE_HEIGHT, 83);
-
-    // Face the museum
-
-    camera.lookAt(0, EYE_HEIGHT, 30);
+    camera.lookAt(
+        0,
+        EYE_HEIGHT,
+        DIMENSIONS.depth / 2
+    );
 
     return camera;
 }
@@ -50,14 +56,10 @@ export function createCamera() {
 
 export function createControls(camera, renderer) {
 
-    // First-person controls
-
     const controls = new PointerLockControls(
         camera,
         renderer.domElement
     );
-
-    // Optional OrbitControls for inspection
 
     const orbit = new OrbitControls(
         camera,
@@ -72,7 +74,7 @@ export function createControls(camera, renderer) {
     controls.orbit = orbit;
 
 
-    // Click to activate mouse movement
+    // Click to activate first-person navigation
 
     renderer.domElement.addEventListener("click", () => {
 
@@ -116,8 +118,6 @@ export function createControls(camera, renderer) {
     });
 
 
-    // Compatible with our existing main.js
-
     controls.update = function () {
 
         if (orbitMode) {
@@ -158,7 +158,6 @@ window.addEventListener("keydown", event => {
 window.addEventListener("keyup", event => {
 
     keys[event.code] = false;
-
 });
 
 
@@ -177,14 +176,13 @@ window.addEventListener("blur", () => {
 
 export function updateCamera(camera, controls, delta) {
 
-    // Do not walk while using inspection mode
-
     if (orbitMode || !controls.isLocked) {
 
         return;
     }
 
-    const speed = MOVEMENT_SPEED * Math.min(delta, 0.05);
+    const speed =
+        MOVEMENT_SPEED * Math.min(delta, 0.05);
 
     let forward = 0;
     let sideways = 0;
@@ -237,7 +235,7 @@ export function updateCamera(camera, controls, delta) {
     }
 
 
-    // Keep camera at human eye level
+    // Maintain human eye level
 
     camera.position.y = EYE_HEIGHT;
 }
@@ -251,18 +249,37 @@ export function limitMovement(camera, controls) {
 
     const oldPosition = camera.position.clone();
 
+    const margin = 2;
 
-    // Left and right property boundaries
+
+    // Calculate property boundaries
+
+    const minX =
+        -GARDEN.width / 2 + margin;
+
+    const maxX =
+        GARDEN.width / 2 - margin;
+
+    const minZ =
+        GARDEN.centerZ - GARDEN.depth / 2 + margin;
+
+    const maxZ =
+        GARDEN.centerZ + GARDEN.depth / 2 - margin;
+
+
+    // Left and right boundaries
 
     camera.position.x = Math.max(
-        -48, Math.min(48, camera.position.x)
+        minX,
+        Math.min(maxX, camera.position.x)
     );
 
 
-    // Front and back property boundaries
+    // Front and back boundaries
 
     camera.position.z = Math.max(
-        -48, Math.min(88, camera.position.z)
+        minZ,
+        Math.min(maxZ, camera.position.z)
     );
 
 
@@ -275,7 +292,11 @@ export function limitMovement(camera, controls) {
     } else {
 
         camera.position.y = Math.max(
-            EYE_HEIGHT, Math.min(8, camera.position.y)
+            EYE_HEIGHT,
+            Math.min(
+                DIMENSIONS.height - 2,
+                camera.position.y
+            )
         );
 
         const correction = camera.position.clone()
