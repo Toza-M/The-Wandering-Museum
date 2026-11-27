@@ -1,0 +1,72 @@
+
+/* ========================================
+   PAGE STYLING
+======================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    background: #B8B3AA;
+    font-family: Georgia, serif;
+}
+
+canvas {
+    display: block;
+}
+
+
+/* ========================================
+   MUSEUM TITLE
+======================================== */
+
+#museum-title {
+    position: absolute;
+    top: 25px;
+    left: 30px;
+
+    color: #FAF5E9;
+    background: rgba(50, 35, 25, 0.85);
+
+    padding: 18px 25px;
+    border-left: 4px solid #C6A15B;
+
+    pointer-events: none;
+}
+
+#museum-title h1 {
+    font-size: 26px;
+    font-weight: normal;
+}
+
+#museum-title p {
+    font-size: 14px;
+    margin-top: 8px;
+    color: #E8DCC5;
+}
+
+
+/* ========================================
+   CONTROLS
+======================================== */
+
+#controls {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    background: rgba(50, 35, 25, 0.85);
+    color: white;
+
+    padding: 12px 20px;
+    border-radius: 5px;
+
+    font-size: 13px;
+    pointer-events: none;
+}
