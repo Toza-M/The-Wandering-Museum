@@ -5,6 +5,20 @@ import { buildMuseum } from "./environment.js";
 
 import { buildGarden } from "./garden.js";
 
+import { createSigns } from "./signs.js";
+
+import {
+    initInteraction,
+    highlightExhibit,
+    clearHighlight,
+    updateSelection
+} from "./interaction.js";
+
+import { showInfoPanel, hideInfoPanel } from "./ui.js";
+
+// DELETE when real exhibits are integrated
+import { addDebugExhibits } from "./debug-exhibits.js";
+
 import {
     createCamera,
     createControls,
@@ -73,6 +87,38 @@ const controls = createControls(camera, renderer);
 ======================================== */
 
 const museum = buildMuseum(scene);
+
+const signs = createSigns(scene);
+
+// DELETE when real exhibits are integrated
+const debugExhibits = addDebugExhibits(scene);
+
+const interaction = initInteraction({
+    scene,
+    camera,
+    renderer,
+    controls,
+    exhibits: debugExhibits,
+    onSelect: function (exhibit) {
+
+        // Exhibit clicked: show its panel and highlight it
+
+        if (exhibit) {
+
+            showInfoPanel(exhibit);
+
+            highlightExhibit(exhibit);
+
+        // Empty space clicked: hide both
+
+        } else {
+
+            hideInfoPanel();
+
+            clearHighlight();
+        }
+    }
+});
 
 
 /* ========================================
@@ -286,6 +332,11 @@ function animate() {
     // Restrict movement to property
 
     limitMovement(camera, controls);
+
+
+    // Keep the selection highlight around moving exhibits
+
+    updateSelection();
 
 
     // Render scene
