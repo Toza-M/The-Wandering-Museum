@@ -1,11 +1,7 @@
 import * as THREE from
     "https://cdn.jsdelivr.net/npm/three@0.117.1/build/three.module.js";
 
-import {
-    DIMENSIONS,
-    GARDEN,
-    GARDEN_COLORS
-} from "./config.js";
+import { DIMENSIONS, GARDEN } from "./config.js";
 
 
 export function buildGarden(scene) {
@@ -18,16 +14,12 @@ export function buildGarden(scene) {
 
 
     const museumFront = DIMENSIONS.depth / 2;
-    const museumBack = -DIMENSIONS.depth / 2;
 
-    const gardenLeft = -GARDEN.width / 2;
-    const gardenRight = GARDEN.width / 2;
+    const gardenCenterZ =
+        museumFront + GARDEN.depth / 2;
 
     const gardenFront =
-        GARDEN.centerZ + GARDEN.depth / 2;
-
-    const gardenBack =
-        GARDEN.centerZ - GARDEN.depth / 2;
+        museumFront + GARDEN.depth;
 
 
     /* ========================================
@@ -66,102 +58,53 @@ export function buildGarden(scene) {
 
 
     // B. Grass material
-    // Used for the ground, trees and hedges
-
-    function createGrassMaterial(repeatX, repeatY) {
-
-        return new THREE.MeshStandardMaterial({
-
-            color: 0xFFFFFF,
-
-            map: loadTexture(
-                "grassC.jpg",
-                repeatX,
-                repeatY
-            ),
-
-            normalMap: loadTexture(
-                "grassN.jpg",
-                repeatX,
-                repeatY,
-                false
-            ),
-
-            roughnessMap: loadTexture(
-                "grassR.jpg",
-                repeatX,
-                repeatY,
-                false
-            ),
-
-            normalScale: new THREE.Vector2(1, 1),
-
-            roughness: 1,
-
-            metalness: 0
-        });
-    }
-
-
-    // C. Grass ground material
 
     const grassTileSize = 4;
 
-    const grassMaterial = createGrassMaterial(
+    const grassRepeatX =
+        GARDEN.width / grassTileSize;
 
-        GARDEN.width / grassTileSize,
-
-        GARDEN.depth / grassTileSize
-    );
-
-
-    // D. Tree foliage material
-    // Same grass texture with smaller repetition
-
-    const leafMaterial = createGrassMaterial(
-        4,
-        3
-    );
+    const grassRepeatY =
+        GARDEN.depth / grassTileSize;
 
 
-    // E. Hedge material
+    const grassMaterial = new THREE.MeshStandardMaterial({
 
-    function createHedgeMaterial(width, height, depth) {
+        color: 0xFFFFFF,
 
-        const hedgeTileSize = 2;
+        map: loadTexture(
+            "grassC.jpg",
+            grassRepeatX,
+            grassRepeatY
+        ),
 
-        const frontMaterial = createGrassMaterial(
-            width / hedgeTileSize,
-            height / hedgeTileSize
-        );
+        normalMap: loadTexture(
+            "grassN.jpg",
+            grassRepeatX,
+            grassRepeatY,
+            false
+        ),
 
-        const sideMaterial = createGrassMaterial(
-            depth / hedgeTileSize,
-            height / hedgeTileSize
-        );
+        roughnessMap: loadTexture(
+            "grassR.jpg",
+            grassRepeatX,
+            grassRepeatY,
+            false
+        ),
 
-        const topMaterial = createGrassMaterial(
-            width / hedgeTileSize,
-            depth / hedgeTileSize
-        );
+        normalScale: new THREE.Vector2(0.5, 0.5),
 
-        return [
-            sideMaterial,
-            sideMaterial,
-            topMaterial,
-            topMaterial,
-            frontMaterial,
-            frontMaterial
-        ];
-    }
+        roughness: 1,
+
+        metalness: 0
+    });
 
 
-    // F. Stone pathway material
-
-    const stoneTileSize = 2;
-
+    // C. Stone pathway material
 
     function createPathMaterial(width, depth) {
+
+        const stoneTileSize = 2;
 
         const repeatX = width / stoneTileSize;
 
@@ -201,45 +144,9 @@ export function buildGarden(scene) {
     }
 
 
-    // G. Tree trunk material
-
-    const trunkMaterial = new THREE.MeshStandardMaterial({
-
-        color: GARDEN_COLORS.treeTrunk,
-
-        roughness: 0.9,
-
-        metalness: 0
-    });
-
-
     /* ========================================
-       2. HELPER FUNCTIONS
+       2. HELPER FUNCTION
     ======================================== */
-
-    function createMesh(
-        geometry,
-        material,
-        x, y, z
-    ) {
-
-        const mesh = new THREE.Mesh(
-            geometry,
-            material
-        );
-
-        mesh.position.set(x, y, z);
-
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-
-        garden.add(mesh);
-
-        return mesh;
-    }
-
-
-    // Create a box
 
     function createBox(
         width,
@@ -255,36 +162,20 @@ export function buildGarden(scene) {
             depth
         );
 
-        return createMesh(
+        const mesh = new THREE.Mesh(
             geometry,
-            material,
-            x, y, z
-        );
-    }
-
-
-    // Create a cylinder
-
-    function createCylinder(
-        topRadius,
-        bottomRadius,
-        height,
-        x, y, z,
-        material
-    ) {
-
-        const geometry = new THREE.CylinderGeometry(
-            topRadius,
-            bottomRadius,
-            height,
-            32
+            material
         );
 
-        return createMesh(
-            geometry,
-            material,
-            x, y, z
-        );
+        mesh.position.set(x, y, z);
+
+        mesh.castShadow = false;
+
+        mesh.receiveShadow = true;
+
+        garden.add(mesh);
+
+        return mesh;
     }
 
 
@@ -304,31 +195,24 @@ export function buildGarden(scene) {
 
         -0.35,
 
-        GARDEN.centerZ,
+        gardenCenterZ,
 
         grassMaterial
     );
 
-
     ground.name = "Grass Ground";
-
-    ground.castShadow = false;
-
-    ground.receiveShadow = true;
 
 
     /* ========================================
-       4. STONE PATHWAYS
+       4. MAIN STONE PATHWAY
     ======================================== */
-
-    // A. Main entrance pathway
 
     const pathStart = museumFront + 10;
 
     const pathLength = gardenFront - pathStart;
 
 
-    createBox(
+    const pathway = createBox(
 
         GARDEN.pathwayWidth,
 
@@ -348,355 +232,86 @@ export function buildGarden(scene) {
         )
     );
 
-
-    // B. Horizontal garden pathway
-
-    createBox(
-
-        GARDEN.width - 24,
-
-        0.2,
-
-        6,
-
-        0,
-
-        -0.09,
-
-        GARDEN.fountainZ,
-
-        createPathMaterial(
-            GARDEN.width - 24,
-            6
-        )
-    );
-
-
-    // C. Side pathways
-
-    const sidePathX =
-        DIMENSIONS.width / 2 + 10;
-
-    const sidePathLength =
-        DIMENSIONS.depth + 20;
-
-
-    const sidePathMaterial =
-        createPathMaterial(
-            6,
-            sidePathLength
-        );
-
-
-    // Left pathway
-
-    createBox(
-
-        6,
-
-        0.2,
-
-        sidePathLength,
-
-        -sidePathX,
-
-        -0.1,
-
-        0,
-
-        sidePathMaterial
-    );
-
-
-    // Right pathway
-
-    createBox(
-
-        6,
-
-        0.2,
-
-        sidePathLength,
-
-        sidePathX,
-
-        -0.1,
-
-        0,
-
-        sidePathMaterial
-    );
-
-
-    // D. Connecting pathway in front of the museum
-
-    createBox(
-
-        sidePathX * 2 + 6,
-
-        0.2,
-
-        6,
-
-        0,
-
-        -0.09,
-
-        museumFront + 10,
-
-        createPathMaterial(
-            sidePathX * 2 + 6,
-            6
-        )
-    );
-
+    pathway.name = "Main Pathway";
 
     /* ========================================
-       5. TEXTURED TREES
+     5. GARDEN HEDGES
     ======================================== */
 
-    function createTree(x, z) {
+    const hedgeHeight = 5;
+    const hedgeThickness = 2;
 
-        const treeScale =
-            GARDEN.treeHeight / 7.2;
+    function createHedge(width, depth, x, z) {
 
-
-        // A. Wooden tree trunk
-
-        createCylinder(
-
-            0.25 * treeScale,
-
-            0.4 * treeScale,
-
-            3 * treeScale,
-
-            x,
-
-            1.5 * treeScale - 0.2,
-
-            z,
-
-            trunkMaterial
-        );
-
-
-        // B. Main tree foliage
-
-        const leaves = createMesh(
-
-            new THREE.SphereGeometry(
-                1.8 * treeScale,
-                32,
-                24
-            ),
-
-            leafMaterial,
-
-            x,
-
-            4.5 * treeScale - 0.2,
-
-            z
-        );
-
-
-        leaves.scale.set(1, 1.4, 1);
-
-
-        // C. Upper tree foliage
-
-        createMesh(
-
-            new THREE.SphereGeometry(
-                1.2 * treeScale,
-                32,
-                24
-            ),
-
-            leafMaterial,
-
-            x,
-
-            6 * treeScale - 0.2,
-
-            z
-        );
-    }
-
-
-    // Trees along the left and right garden sides
-
-    for (
-        let z = gardenBack + 10;
-        z <= gardenFront - 10;
-        z += 12
-    ) {
-
-        createTree(
-            gardenLeft + 8,
-            z
-        );
-
-        createTree(
-            gardenRight - 8,
-            z
-        );
-    }
-
-
-    // Trees behind the museum
-
-    for (
-        let x = gardenLeft + 15;
-        x <= gardenRight - 15;
-        x += 12
-    ) {
-
-        createTree(
-            x,
-            museumBack - 10
-        );
-    }
-
-
-    // Trees beside the garden entrance
-
-    createTree(
-        -16,
-        gardenFront - 10
-    );
-
-    createTree(
-        16,
-        gardenFront - 10
-    );
-
-
-    /* ========================================
-       6. TEXTURED GARDEN HEDGES
-    ======================================== */
-
-    function createHedge(
+    const hedge = createBox(
         width,
+        hedgeHeight,
         depth,
         x,
+        hedgeHeight / 2 - 0.2,
         z,
-        height = GARDEN.hedgeHeight
-    ) {
+        grassMaterial
+    );
 
-        const hedgeMaterial = createHedgeMaterial(
-            width,
-            height,
-            depth
-        );
+    hedge.name = "Garden Hedge";
 
+    hedge.castShadow = true;
 
-        createBox(
-
-            width,
-
-            height,
-
-            depth,
-
-            x,
-
-            height / 2 - 0.2,
-
-            z,
-
-            hedgeMaterial
-        );
+    return hedge;
     }
 
 
     // A. Left hedge
 
     createHedge(
-
-        2,
-
-        GARDEN.depth - 4,
-
-        gardenLeft + 2,
-
-        GARDEN.centerZ
+    hedgeThickness,
+    GARDEN.depth,
+    -GARDEN.width / 2 + hedgeThickness / 2,
+    gardenCenterZ
     );
 
 
     // B. Right hedge
 
     createHedge(
-
-        2,
-
-        GARDEN.depth - 4,
-
-        gardenRight - 2,
-
-        GARDEN.centerZ
+    hedgeThickness,
+    GARDEN.depth,
+    GARDEN.width / 2 - hedgeThickness / 2,
+    gardenCenterZ
     );
 
 
-    // C. Back hedge
+    // C. Front hedges with an entrance opening
 
-    createHedge(
-
-        GARDEN.width - 4,
-
-        2,
-
-        0,
-
-        gardenBack + 2
-    );
-
-
-    // D. Front hedge with an entrance opening
-
-    const openingWidth =
-        GARDEN.pathwayWidth + 4;
-
+    const openingWidth = GARDEN.pathwayWidth;
 
     const hedgeWidth =
-        (GARDEN.width - 4 - openingWidth) / 2;
-
+    (GARDEN.width - openingWidth) / 2;
 
     const hedgeX =
-        openingWidth / 2 + hedgeWidth / 2;
+    openingWidth / 2 + hedgeWidth / 2;
 
 
     // Front left hedge
 
     createHedge(
-
-        hedgeWidth,
-
-        2,
-
-        -hedgeX,
-
-        gardenFront - 2
+    hedgeWidth,
+    hedgeThickness,
+    -hedgeX,
+    gardenFront - hedgeThickness / 2
     );
 
 
     // Front right hedge
 
     createHedge(
-
-        hedgeWidth,
-
-        2,
-
-        hedgeX,
-
-        gardenFront - 2
+    hedgeWidth,
+    hedgeThickness,
+    hedgeX,
+    gardenFront - hedgeThickness / 2
     );
-
-
     /* ========================================
-       7. RETURN GARDEN
+       6. RETURN GARDEN
     ======================================== */
 
     return { garden };

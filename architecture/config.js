@@ -11,11 +11,11 @@ export const DIMENSIONS = {
     height: 30,
     wallThickness: 0.4,
 
-    mainHallDepth: 84,
-    galleryDepth: 16,
+    mainHallDepth: 85,
+    galleryDepth: 25,
 
-    entranceWidth: 14,
-    entranceHeight: 16,
+    entranceWidth: 15,
+    entranceHeight: 20,
 
     galleryEntranceWidth: 10,
     galleryEntranceHeight: 14,
@@ -41,7 +41,7 @@ export const COLORS = {
 
     column: 0x80664E,
 
-    gold: 0xB89148,
+    gold: 0xCFB53B,
 
     carpet: 0x591F30,
 
@@ -87,26 +87,22 @@ export const SECTIONS = {
 
 export const SPAWN = {
     x: 0,
-    y: 1.7,
-    z: 120
+    y: 1.5,
+    z: 2
 };
 
 
 // 5. GARDEN DIMENSIONS
 
 export const GARDEN = {
-    width: 160,
-    depth: 200,
 
-    centerZ: 30,
+    width: 80,
 
-    pathwayWidth: 12,
+    depth: 50,
 
-    fountainRadius: 7,
-    fountainZ: 85,
+    centerZ: DIMENSIONS.depth / 2 + 25,
 
-    treeHeight: 10,
-    hedgeHeight: 5
+    pathwayWidth: 12
 };
 
 
@@ -119,27 +115,7 @@ export const GARDEN_COLORS = {
 
     grass: 0x526B3C,
 
-    pathway: 0xAD987D,
-
-    treeTrunk: 0x493326,
-
-    treeLeaves: 0x304D32,
-
     hedge: 0x29452F,
-
-    fountain: 0xB5A18A,
-
-    water: 0x528C9A,
-
-    benchWood: 0x60432E,
-
-    metal: 0x292723,
-
-    flowerPink: 0xB05D78,
-
-    flowerWhite: 0xE5D8C4,
-
-    flowerPurple: 0x785580,
 
     lamp: 0xFFD99A
 };

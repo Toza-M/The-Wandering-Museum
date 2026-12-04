@@ -1,4 +1,3 @@
-
 import * as THREE from
     "https://cdn.jsdelivr.net/npm/three@0.117.1/build/three.module.js";
 
@@ -15,7 +14,7 @@ import { DIMENSIONS, GARDEN, SPAWN } from "./config.js";
    1. CAMERA SETTINGS
 ======================================== */
 
-const EYE_HEIGHT = SPAWN.y;
+const EYE_HEIGHT = 4;
 const MOVEMENT_SPEED = 14;
 
 let orbitMode = false;
@@ -74,14 +73,14 @@ export function createControls(camera, renderer) {
     controls.orbit = orbit;
 
 
-    // Click to activate first-person navigation
+    // Click to activate mouse navigation
 
-    renderer.domElement.addEventListener("click", () => {
+    document.addEventListener("click", () => {
 
-        if (!orbitMode && !controls.isLocked) {
+    if (!orbitMode && !controls.isLocked) {
 
-            controls.lock();
-        }
+        controls.lock();
+    }
     });
 
 
@@ -176,7 +175,7 @@ window.addEventListener("blur", () => {
 
 export function updateCamera(camera, controls, delta) {
 
-    if (orbitMode || !controls.isLocked) {
+    if (orbitMode) {
 
         return;
     }
@@ -252,19 +251,25 @@ export function limitMovement(camera, controls) {
     const margin = 2;
 
 
-    // Calculate property boundaries
+    // Left and right property boundaries
 
     const minX =
-        -GARDEN.width / 2 + margin;
+        -DIMENSIONS.width / 2 + margin;
 
     const maxX =
-        GARDEN.width / 2 - margin;
+        DIMENSIONS.width / 2 - margin;
+
+
+    // Back of the museum
 
     const minZ =
-        GARDEN.centerZ - GARDEN.depth / 2 + margin;
+        -DIMENSIONS.depth / 2 + margin;
+
+
+    // Front of the garden
 
     const maxZ =
-        GARDEN.centerZ + GARDEN.depth / 2 - margin;
+        DIMENSIONS.depth / 2 + GARDEN.depth - margin;
 
 
     // Left and right boundaries

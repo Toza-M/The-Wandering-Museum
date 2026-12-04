@@ -304,6 +304,31 @@ window.addEventListener("resize", function () {
    12. ANIMATION AND RENDER LOOP
 ======================================== */
 
+
+function checkCollision() {
+    let collision = false;
+    const p = camera.position;
+
+    const playerBox = new THREE.Box3(
+        new THREE.Vector3(p.x - 0.5, 0.1, p.z - 0.5),
+        new THREE.Vector3(p.x + 0.5, p.y + 0.3, p.z + 0.5)
+    );
+
+    scene.updateMatrixWorld(true);
+
+    scene.traverseVisible(object => {
+        if (object.isMesh) {
+            const box = new THREE.Box3().setFromObject(object);
+
+            if (playerBox.intersectsBox(box)) {
+                collision = true;
+            }
+        }
+    });
+
+    return collision;
+}
+
 function animate() {
 
     requestAnimationFrame(animate);
@@ -311,18 +336,14 @@ function animate() {
     const delta = clock.getDelta();
 
 
-    // Animate museum clock
-
-    if (typeof museum.userData.updateClock === "function") {
-
-        museum.userData.updateClock();
-    }
-
-
     // Update keyboard movement
+    const oldPosition = camera.position.clone();
 
     updateCamera(camera, controls, delta);
 
+    if (checkCollision()) {
+    camera.position.copy(oldPosition);
+    }
 
     // Update camera controls
 
