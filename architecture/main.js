@@ -19,6 +19,10 @@ import { showInfoPanel, hideInfoPanel } from "./ui.js";
 // DELETE when real exhibits are integrated
 import { addDebugExhibits } from "./debug-exhibits.js";
 
+
+import { createGallery } from "./gallery.js";
+
+
 import {
     createCamera,
     createControls,
@@ -93,12 +97,14 @@ const signs = createSigns(scene);
 // DELETE when real exhibits are integrated
 const debugExhibits = addDebugExhibits(scene);
 
+const paintings = createGallery(scene);
+
 const interaction = initInteraction({
     scene,
     camera,
     renderer,
     controls,
-    exhibits: debugExhibits,
+    exhibits: [...debugExhibits, ...paintings],
     onSelect: function (exhibit) {
 
         // Exhibit clicked: show its panel and highlight it
