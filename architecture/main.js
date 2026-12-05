@@ -29,6 +29,8 @@ import { createTextiles } from "./textiles.js";
 import { setupLighting } from "./lighting.js";
 
 
+import { createRingDisplay, updateAnimations } from "./animation.js";
+
 import {
     createCamera,
     createControls,
@@ -107,12 +109,14 @@ const paintings = createGallery(scene);
 
 const textiles = createTextiles(scene);
 
+const ringDisplay = createRingDisplay(scene);
+
 const interaction = initInteraction({
     scene,
     camera,
     renderer,
     controls,
-    exhibits: [...debugExhibits, ...paintings, ...textiles],
+        exhibits: [...debugExhibits, ...paintings, ...textiles, ringDisplay],
     onSelect: function (exhibit) {
 
         // Exhibit clicked: show its panel and highlight it
@@ -230,6 +234,7 @@ function animate() {
 
 
     // Render scene
+    updateAnimations(delta);
 
     renderer.render(scene, camera);
 }
