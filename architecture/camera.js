@@ -60,10 +60,18 @@ export function createControls(camera, renderer) {
         renderer.domElement
     );
 
+    // OrbitControls turns the camera towards its target (0,0,0)
+    // as soon as it is created, which would undo the starting
+    // view set in createCamera(). Save the view and restore it.
+
+    const startRotation = camera.quaternion.clone();
+
     const orbit = new OrbitControls(
         camera,
         renderer.domElement
     );
+
+    camera.quaternion.copy(startRotation);
 
     orbit.enabled = false;
     orbit.enableZoom = false;
