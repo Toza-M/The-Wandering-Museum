@@ -85,10 +85,14 @@ export const SECTIONS = {
 
 // 4. PLAYER STARTING POSITION
 
+// The tour starts outside, on the garden path near the
+// front hedge, facing the museum entrance (z = 50).
+// y matches the eye height used in camera.js.
+
 export const SPAWN = {
     x: 0,
-    y: 1.5,
-    z: 2
+    y: 4,
+    z: 90
 };
 
 

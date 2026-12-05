@@ -16,8 +16,8 @@ import {
 
 import { showInfoPanel, hideInfoPanel } from "./ui.js";
 
-// DELETE when real exhibits are integrated
-import { addDebugExhibits } from "./debug-exhibits.js";
+// Visitor-facing titles, descriptions and narration (Task 4)
+import { applyExhibitInfo } from "./exhibit-info.js";
 
 
 import { createGallery } from "./gallery.js";
@@ -102,21 +102,22 @@ const museum = buildMuseum(scene);
 
 const signs = createSigns(scene);
 
-// DELETE when real exhibits are integrated
-const debugExhibits = addDebugExhibits(scene);
-
 const paintings = createGallery(scene);
 
 const textiles = createTextiles(scene);
 
 const ringDisplay = createRingDisplay(scene);
 
+// All exhibits now exist: replace their text with the reviewed
+// wording from exhibit-info.js before interaction uses them
+applyExhibitInfo([...paintings, ...textiles, ringDisplay]);
+
 const interaction = initInteraction({
     scene,
     camera,
     renderer,
     controls,
-        exhibits: [...debugExhibits, ...paintings, ...textiles, ringDisplay],
+        exhibits: [...paintings, ...textiles, ringDisplay],
     onSelect: function (exhibit) {
 
         // Exhibit clicked: show its panel and highlight it
