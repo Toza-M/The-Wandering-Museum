@@ -26,6 +26,9 @@ import { createGallery } from "./gallery.js";
 import { createTextiles } from "./textiles.js";
 
 
+import { setupLighting } from "./lighting.js";
+
+
 import {
     createCamera,
     createControls,
@@ -138,163 +141,18 @@ const interaction = initInteraction({
 
 const { garden } = buildGarden(scene);
 
-
-/* ========================================
-   7. AMBIENT LIGHTING
-======================================== */
-
-const ambientLight = new THREE.AmbientLight(
-    0xFFFFFF,
-    0.35
-);
-
-scene.add(ambientLight);
-
-
-const hemisphereLight = new THREE.HemisphereLight(
-    0xE5E9EF,
-    0x8C7055,
-    0.25
-);
-
-scene.add(hemisphereLight);
+const lights = setupLighting(scene);
 
 
 /* ========================================
-   8. OUTDOOR SUNLIGHT
-======================================== */
-
-const sunlight = new THREE.DirectionalLight(
-    0xFFF4DF,
-    0.65
-);
-
-sunlight.position.set(70, 100, 90);
-
-sunlight.castShadow = true;
-
-
-// Shadow resolution
-
-sunlight.shadow.mapSize.width = 2048;
-sunlight.shadow.mapSize.height = 2048;
-
-
-// Shadow coverage
-
-const shadowSize =
-    Math.max(GARDEN.width, GARDEN.depth) * 0.65;
-
-sunlight.shadow.camera.left = -shadowSize;
-sunlight.shadow.camera.right = shadowSize;
-
-sunlight.shadow.camera.top = shadowSize;
-sunlight.shadow.camera.bottom = -shadowSize;
-
-sunlight.shadow.camera.near = 0.5;
-sunlight.shadow.camera.far = 400;
-
-sunlight.shadow.bias = -0.0005;
-
-sunlight.target.position.set(
-    0,
-    0,
-    GARDEN.centerZ
-);
-
-scene.add(sunlight.target);
-scene.add(sunlight);
-
-
-/* ========================================
-   9. TEMPORARY INTERIOR LIGHTING
-======================================== */
-
-const hallDepth =
-    DIMENSIONS.depth - DIMENSIONS.galleryDepth;
-
-const galleryZ =
-    -DIMENSIONS.depth / 2 +
-    DIMENSIONS.galleryDepth;
-
-const lightHeight =
-    DIMENSIONS.height * 0.65;
-
-
-// Main hall lighting
-
-const hallLightX = [
-    -DIMENSIONS.width / 4,
-    DIMENSIONS.width / 4
-];
-
-
-// Four rows of lights
-
-for (let i = 0; i < 4; i++) {
-
-    const z =
-        galleryZ + hallDepth / 4 * (i + 0.5);
-
-    for (const x of hallLightX) {
-
-        const hallLight = new THREE.PointLight(
-            COLORS.light,
-            0.7,
-            55,
-            1
-        );
-
-        hallLight.position.set(
-            x,
-            lightHeight,
-            z
-        );
-
-        scene.add(hallLight);
-    }
-}
-
-
-// Gallery lighting
-
-const galleryCenterZ =
-    -DIMENSIONS.depth / 2 +
-    DIMENSIONS.galleryDepth / 2;
-
-
-for (const x of [
-    -DIMENSIONS.width / 3,
-    0,
-    DIMENSIONS.width / 3
-]) {
-
-    const galleryLight = new THREE.PointLight(
-        COLORS.light,
-        0.8,
-        45,
-        1
-    );
-
-    galleryLight.position.set(
-        x,
-        lightHeight,
-        galleryCenterZ
-    );
-
-    scene.add(galleryLight);
-}
-
-
-/* ========================================
-   10. ANIMATION CLOCK
+   7. ANIMATION CLOCK
 ======================================== */
 
 const clock = new THREE.Clock();
 
 
 /* ========================================
-   11. WINDOW RESIZE
+   8. WINDOW RESIZE
 ======================================== */
 
 window.addEventListener("resize", function () {
@@ -312,7 +170,7 @@ window.addEventListener("resize", function () {
 
 
 /* ========================================
-   12. ANIMATION AND RENDER LOOP
+   9. ANIMATION AND RENDER LOOP
 ======================================== */
 
 
