@@ -23,6 +23,9 @@ import { addDebugExhibits } from "./debug-exhibits.js";
 import { createGallery } from "./gallery.js";
 
 
+import { createTextiles } from "./textiles.js";
+
+
 import {
     createCamera,
     createControls,
@@ -99,12 +102,14 @@ const debugExhibits = addDebugExhibits(scene);
 
 const paintings = createGallery(scene);
 
+const textiles = createTextiles(scene);
+
 const interaction = initInteraction({
     scene,
     camera,
     renderer,
     controls,
-    exhibits: [...debugExhibits, ...paintings],
+    exhibits: [...debugExhibits, ...paintings, ...textiles],
     onSelect: function (exhibit) {
 
         // Exhibit clicked: show its panel and highlight it
