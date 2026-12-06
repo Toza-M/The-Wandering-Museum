@@ -31,6 +31,9 @@ import { setupLighting } from "./lighting.js";
 
 import { createRingDisplay, updateAnimations } from "./animation.js";
 
+// Animated visitor who tours the exhibits
+import { createVisitor } from "./visitor.js";
+
 import {
     createCamera,
     createControls,
@@ -148,6 +151,10 @@ const { garden } = buildGarden(scene);
 
 const lights = setupLighting(scene);
 
+// Created last, so every wall, exhibit and hedge already
+// exists and is treated as an obstacle by its route planner
+const visitor = createVisitor(scene, [...paintings, ...textiles, ringDisplay]);
+
 
 /* ========================================
    7. ANIMATION CLOCK
@@ -236,6 +243,9 @@ function animate() {
 
     // Render scene
     updateAnimations(delta);
+
+    // Move and animate the visitor (it keeps clear of the player)
+    visitor.update(delta, camera.position);
 
     renderer.render(scene, camera);
 }
