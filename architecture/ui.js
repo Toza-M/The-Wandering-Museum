@@ -1,5 +1,14 @@
 import { clearHighlight } from "./interaction.js";
 
+import {
+    stopNarration,
+    replayNarration,
+    setMuted,
+    isMuted,
+    onNarrationStart,
+    onNarrationEnd
+} from "./audio.js";
+
 
 /* ========================================
    1. PANEL ELEMENTS
@@ -14,6 +23,12 @@ const panelTitle = document.getElementById("info-title");
 const panelDescription = document.getElementById("info-description");
 
 const closeButton = document.getElementById("info-close");
+
+const replayButton = document.getElementById("info-replay");
+
+const muteButton = document.getElementById("info-mute");
+
+const panelSubtitle = document.getElementById("info-subtitle");
 
 
 // Fallback text for missing or empty exhibit data
@@ -97,8 +112,11 @@ export function hideInfoPanel() {
 ======================================== */
 
 // Closing the panel also clears the selection highlight
+// and stops the narration
 
 function closePanel() {
+
+    stopNarration();
 
     hideInfoPanel();
 
@@ -118,4 +136,63 @@ window.addEventListener("keydown", event => {
 
         closePanel();
     }
+});
+
+
+/* ========================================
+   6. NARRATION BUTTONS AND SUBTITLE
+======================================== */
+
+// Clicks inside the panel must not reach the page-wide click
+// handler in camera.js, which would capture the mouse again
+// (first-person mode) while the panel is still open.
+
+panel.addEventListener("click", event => {
+
+    event.stopPropagation();
+});
+
+
+// Replay: speak the selected exhibit again from the start
+
+replayButton.addEventListener("click", replayNarration);
+
+
+// Mute / Unmute: switch the state and update the label.
+// aria-pressed tells screen readers (and the CSS) the state.
+
+function updateMuteButton() {
+
+    const muted = isMuted();
+
+    muteButton.textContent = muted ? "Unmute" : "Mute";
+
+    muteButton.setAttribute("aria-pressed", String(muted));
+}
+
+
+muteButton.addEventListener("click", () => {
+
+    setMuted(!isMuted());
+
+    updateMuteButton();
+});
+
+
+// Subtitle: show the spoken text while narration plays.
+// textContent shows the text as plain text, never as HTML.
+
+onNarrationStart(text => {
+
+    panelSubtitle.textContent = text;
+
+    panelSubtitle.classList.add("visible");
+});
+
+
+onNarrationEnd(() => {
+
+    panelSubtitle.classList.remove("visible");
+
+    panelSubtitle.textContent = "";
 });

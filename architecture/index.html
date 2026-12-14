@@ -29,7 +29,8 @@
     Arrow Keys: Walk |
     Mouse: Look Around |
     ESC: Release Mouse |
-    O: Inspection Mode
+    O: Inspection Mode |
+    M: Music
     </div>
 
     <!-- EXHIBIT INFORMATION PANEL (hidden by default) -->
@@ -37,7 +38,15 @@
     <div id="info-panel">
         <h2 id="info-title"></h2>
         <p id="info-description"></p>
-        <button id="info-close" type="button">Close</button>
+
+        <!-- Spoken line, shown only while narration plays -->
+        <p id="info-subtitle" aria-live="polite"></p>
+
+        <div id="info-actions">
+            <button id="info-replay" class="info-button" type="button">Replay</button>
+            <button id="info-mute" class="info-button" type="button" aria-pressed="false">Mute</button>
+            <button id="info-close" type="button">Close</button>
+        </div>
     </div>
 
     <!-- MAIN JAVASCRIPT -->

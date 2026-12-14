@@ -154,3 +154,60 @@ canvas {
 #info-close:hover {
     background: #8A3744;
 }
+
+
+/* ========================================
+   NARRATION SUBTITLE AND BUTTONS
+======================================== */
+
+/* Spoken line: hidden until narration starts */
+
+#info-panel #info-subtitle {
+    display: none;
+
+    font-style: italic;
+    font-size: 14px;
+    color: #722D38;
+
+    padding: 8px 12px;
+    margin: -6px 0 18px;
+
+    border-left: 3px solid #C6A15B;
+    background: rgba(198, 161, 91, 0.15);
+}
+
+#info-panel #info-subtitle.visible {
+    display: block;
+}
+
+/* Buttons in one row: Replay, Mute, Close */
+
+#info-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.info-button {
+    color: #E8DCC5;
+    background: #594638;
+
+    font-family: Georgia, serif;
+    font-size: 14px;
+
+    padding: 8px 16px;
+    border: 1px solid #C6A15B;
+    border-radius: 5px;
+
+    cursor: pointer;
+}
+
+.info-button:hover {
+    background: #6E5848;
+}
+
+/* Mute button while muted: gold, so the state is easy to see */
+
+#info-mute[aria-pressed="true"] {
+    color: #594638;
+    background: #C6A15B;
+}

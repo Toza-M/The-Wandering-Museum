@@ -16,6 +16,18 @@ import {
 
 import { showInfoPanel, hideInfoPanel } from "./ui.js";
 
+// Spoken narration for the selected exhibit
+import {
+    playNarration,
+    stopNarration,
+    unlockAudio,
+    onNarrationStart,
+    onNarrationEnd
+} from "./audio.js";
+
+// Quiet piano music in the background
+import { startMusic, toggleMusic, setMusicDucked } from "./music.js";
+
 // Visitor-facing titles, descriptions and narration (Task 4)
 import { applyExhibitInfo } from "./exhibit-info.js";
 
@@ -97,6 +109,39 @@ document.body.appendChild(renderer.domElement);
 const controls = createControls(camera, renderer);
 
 
+// Browsers block sound until the user clicks. Unlock audio
+// during the very first click anywhere on the page (the same
+// click that starts the tour). "capture" runs this before any
+// other click handler, and "once" removes it afterwards.
+
+document.addEventListener("click", unlockAudio, {
+    capture: true,
+    once: true
+});
+
+
+// Background music: starts with the same first click,
+// M switches it on and off, and it gets quieter while
+// an exhibit narration is speaking
+
+document.addEventListener("click", startMusic, {
+    capture: true,
+    once: true
+});
+
+window.addEventListener("keydown", event => {
+
+    if (event.code === "KeyM" && !event.repeat) {
+
+        toggleMusic();
+    }
+});
+
+onNarrationStart(() => setMusicDucked(true));
+
+onNarrationEnd(() => setMusicDucked(false));
+
+
 /* ========================================
    5. BUILD MUSEUM
 ======================================== */
@@ -123,19 +168,24 @@ const interaction = initInteraction({
         exhibits: [...paintings, ...textiles, ringDisplay],
     onSelect: function (exhibit) {
 
-        // Exhibit clicked: show its panel and highlight it
+        // Exhibit clicked: show its panel, highlight it
+        // and read its narration aloud
 
         if (exhibit) {
 
             showInfoPanel(exhibit);
 
+            playNarration(exhibit);
+
             highlightExhibit(exhibit);
 
-        // Empty space clicked: hide both
+        // Empty space clicked: hide all and stop the voice
 
         } else {
 
             hideInfoPanel();
+
+            stopNarration();
 
             clearHighlight();
         }
