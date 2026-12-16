@@ -46,6 +46,9 @@ import { createRingDisplay, updateAnimations } from "./animation.js";
 // Animated visitor who tours the exhibits
 import { createVisitor } from "./visitor.js";
 
+// Ceremonial guards at the main entrance
+import { createGuards } from "./guards.js";
+
 import {
     createCamera,
     createControls,
@@ -203,6 +206,9 @@ const lights = setupLighting(scene);
 
 // Created last, so every wall, exhibit and hedge already
 // exists and is treated as an obstacle by its route planner
+// Door guards come before the visitor, so it walks around them
+const guards = createGuards(scene);
+
 const visitor = createVisitor(scene, [...paintings, ...textiles, ringDisplay]);
 
 
@@ -296,6 +302,9 @@ function animate() {
 
     // Move and animate the visitor (it keeps clear of the player)
     visitor.update(delta, camera.position);
+
+    // Guards breathe and turn their heads to watch the player
+    guards.update(delta, camera.position);
 
     renderer.render(scene, camera);
 }
