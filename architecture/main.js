@@ -49,6 +49,9 @@ import { createVisitor } from "./visitor.js";
 // Ceremonial guards at the main entrance
 import { createGuards } from "./guards.js";
 
+// Tour guide leading a school class around the exhibits
+import { createSchoolTrip } from "./school-trip.js";
+
 import {
     createCamera,
     createControls,
@@ -211,6 +214,8 @@ const guards = createGuards(scene);
 
 const visitor = createVisitor(scene, [...paintings, ...textiles, ringDisplay]);
 
+const schoolTrip = createSchoolTrip(scene, [...paintings, ...textiles, ringDisplay]);
+
 
 /* ========================================
    7. ANIMATION CLOCK
@@ -305,6 +310,9 @@ function animate() {
 
     // Guards breathe and turn their heads to watch the player
     guards.update(delta, camera.position);
+
+    // Tour guide and children walk, gather and listen
+    schoolTrip.update(delta, camera.position);
 
     renderer.render(scene, camera);
 }

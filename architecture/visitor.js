@@ -95,7 +95,7 @@ function buildCharacter() {
 
     const root = new THREE.Group();     // moves around the museum
     root.name = "Wandering Visitor";
-    root.userData = { type: "visitor" };
+    root.userData = { type: "visitor", dynamic: true };   // dynamic: ignored by the obstacle map
 
     const body = new THREE.Group();     // bobs up and down while walking
     root.add(body);
@@ -186,21 +186,30 @@ function buildCharacter() {
 const COLS = Math.round((GRID_MAX_X - GRID_MIN_X) / CELL);
 const ROWS = Math.round((GRID_MAX_Z - GRID_MIN_Z) / CELL);
 
-const toCol = x => Math.floor((x - GRID_MIN_X) / CELL);
-const toRow = z => Math.floor((z - GRID_MIN_Z) / CELL);
-const cellX = col => GRID_MIN_X + (col + 0.5) * CELL;   // centre of a square
-const cellZ = row => GRID_MIN_Z + (row + 0.5) * CELL;
+export const toCol = x => Math.floor((x - GRID_MIN_X) / CELL);
+export const toRow = z => Math.floor((z - GRID_MIN_Z) / CELL);
+export const cellX = col => GRID_MIN_X + (col + 0.5) * CELL;   // centre of a square
+export const cellZ = row => GRID_MIN_Z + (row + 0.5) * CELL;
 
 // Build the grid: 1 = blocked, 0 = free.
 // Only obstacles at body height count: floors, carpets and
 // grass (below 0.2) and roofs or signs (above 4.6) are ignored.
-function buildGrid(scene) {
+// Moving characters (userData.dynamic) are ignored too, so one
+// character's start position never becomes a wall for another.
+function isDynamic(object) {
+    for (let node = object; node; node = node.parent) {
+        if (node.userData && node.userData.dynamic) return true;
+    }
+    return false;
+}
+
+export function buildGrid(scene) {
     const blocked = new Uint8Array(COLS * ROWS);
 
     scene.updateMatrixWorld(true);
 
     scene.traverseVisible(object => {
-        if (!object.isMesh) {
+        if (!object.isMesh || isDynamic(object)) {
             return;
         }
 
@@ -226,14 +235,14 @@ function buildGrid(scene) {
     return blocked;
 }
 
-function isFree(grid, col, row) {
+export function isFree(grid, col, row) {
     return col >= 0 && row >= 0 && col < COLS && row < ROWS &&
         grid[row * COLS + col] === 0;
 }
 
 // If a point is inside an obstacle, find the closest free square
 // by searching outwards in growing square rings.
-function nearestFreeCell(grid, x, z) {
+export function nearestFreeCell(grid, x, z) {
     const col = toCol(x), row = toRow(z);
 
     for (let ring = 0; ring < 40; ring++) {
@@ -250,7 +259,7 @@ function nearestFreeCell(grid, x, z) {
 }
 
 // Is the straight line from a to b clear of obstacles?
-function lineIsClear(grid, a, b) {
+export function lineIsClear(grid, a, b) {
     const steps = Math.ceil(a.distanceTo(b) / (CELL * 0.5));
     for (let i = 0; i <= steps; i++) {
         const t = i / Math.max(steps, 1);
@@ -263,7 +272,7 @@ function lineIsClear(grid, a, b) {
 
 // Breadth-first search from start to goal over free squares.
 // Returns a short list of points to walk through, or null.
-function findPath(grid, from, to) {
+export function findPath(grid, from, to) {
     const start = nearestFreeCell(grid, from.x, from.z);
     const goal = nearestFreeCell(grid, to.x, to.z);
     if (!start || !goal) return null;
@@ -340,7 +349,7 @@ function findPath(grid, from, to) {
 // Every exhibit faces its own local +z direction (paintings face
 // out of the wall, textiles and sculptures face the hall), so the
 // visitor stands a little in front of it, along that direction.
-function viewingSpot(exhibit) {
+export function viewingSpot(exhibit) {
     const box = new THREE.Box3().setFromObject(exhibit);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
