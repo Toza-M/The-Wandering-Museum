@@ -20,18 +20,29 @@
     <div id="museum-title">
         <h1>The Wandering Museum</h1>
         <p>Every artifact has a story.</p>
+
+        <!-- Starts sound, mouse look and the tour (ui.js) -->
+        <button id="start-tour" type="button">Start Tour</button>
     </div>
+
+    <!-- SUBTITLE: words of the intro and proximity narration -->
+
+    <p id="subtitle" aria-live="polite"></p>
 
     <!-- CONTROLS INFORMATION -->
 
     <div id="controls">
-    Click to Start |
     Arrow Keys: Walk |
     Mouse: Look Around |
     ESC: Release Mouse |
     O: Inspection Mode |
-    M: Music
+    M: Music |
+    L: Lighting
     </div>
+
+    <!-- LIGHTING MODE BUTTON (same as the L key) -->
+
+    <button id="lighting-button" type="button">Lighting: Normal</button>
 
     <!-- EXHIBIT INFORMATION PANEL (hidden by default) -->
 

@@ -14,19 +14,23 @@ import {
     updateSelection
 } from "./interaction.js";
 
-import { showInfoPanel, hideInfoPanel } from "./ui.js";
+import { showInfoPanel, hideInfoPanel, initStartTour } from "./ui.js";
 
-// Spoken narration for the selected exhibit
+// Spoken narration for the selected exhibit, and the quiet
+// hum while the player walks
 import {
     playNarration,
     stopNarration,
-    unlockAudio,
+    setHumming,
     onNarrationStart,
     onNarrationEnd
 } from "./audio.js";
 
 // Quiet piano music in the background
-import { startMusic, toggleMusic, setMusicDucked } from "./music.js";
+import { toggleMusic, setMusicDucked } from "./music.js";
+
+// Narration that starts when the player walks up to an exhibit
+import { updateProximity } from "./proximity.js";
 
 // Visitor-facing titles, descriptions and narration (Task 4)
 import { applyExhibitInfo } from "./exhibit-info.js";
@@ -115,25 +119,16 @@ document.body.appendChild(renderer.domElement);
 const controls = createControls(camera, renderer);
 
 
-// Browsers block sound until the user clicks. Unlock audio
-// during the very first click anywhere on the page (the same
-// click that starts the tour). "capture" runs this before any
-// other click handler, and "once" removes it afterwards.
+// Browsers block sound until the user clicks. The Start Tour
+// button (ui.js) now does everything in its one click: unlock
+// audio, lock the mouse, hide the title card, start the music
+// and speak the intro line. Nothing plays before that click.
 
-document.addEventListener("click", unlockAudio, {
-    capture: true,
-    once: true
-});
+initStartTour(controls);
 
 
-// Background music: starts with the same first click,
-// M switches it on and off, and it gets quieter while
-// an exhibit narration is speaking
-
-document.addEventListener("click", startMusic, {
-    capture: true,
-    once: true
-});
+// Background music: M switches it on and off, and it gets
+// quieter while an exhibit narration is speaking
 
 window.addEventListener("keydown", event => {
 
@@ -207,6 +202,73 @@ const { garden } = buildGarden(scene);
 
 const lights = setupLighting(scene);
 
+// One spotlight over each Main Hall exhibit, placed from the
+// exhibits' own positions. Dark in "normal", lit in "gallery"
+lights.addExhibitSpotlights([...paintings, ...textiles, ringDisplay]);
+
+
+/* ========================================
+   6b. LIGHTING MODE SWITCH (L key + button)
+======================================== */
+
+// Toggles between the original daylight look ("normal") and the
+// dimmed, spotlit look ("gallery"), and shows the mode on the button
+
+const lightingButton = document.getElementById("lighting-button");
+
+const infoPanel = document.getElementById("info-panel");
+
+function updateLightingButton() {
+
+    const label = lights.getMode() === "gallery" ? "Gallery" : "Normal";
+
+    lightingButton.textContent = "Lighting: " + label;
+}
+
+function toggleLighting() {
+
+    const next = lights.getMode() === "gallery" ? "normal" : "gallery";
+
+    lights.setMode(next);
+
+    updateLightingButton();
+}
+
+window.addEventListener("keydown", event => {
+
+    // Ignore held-down repeats, typing in a text field and
+    // the time while an exhibit's info panel is open
+    if (event.code !== "KeyL" || event.repeat) {
+        return;
+    }
+
+    if (infoPanel.classList.contains("visible")) {
+        return;
+    }
+
+    const tag = event.target.tagName;
+
+    if (tag === "INPUT" || tag === "TEXTAREA") {
+        return;
+    }
+
+    toggleLighting();
+});
+
+lightingButton.addEventListener("click", event => {
+
+    // Stop the click reaching camera.js, which would
+    // otherwise lock the mouse pointer
+    event.stopPropagation();
+
+    toggleLighting();
+
+    // Drop focus so Space or Enter cannot press it again
+    lightingButton.blur();
+});
+
+updateLightingButton();
+
 // Created last, so every wall, exhibit and hedge already
 // exists and is treated as an obstacle by its route planner
 // Door guards come before the visitor, so it walks around them
@@ -222,6 +284,11 @@ const schoolTrip = createSchoolTrip(scene, [...paintings, ...textiles, ringDispl
 ======================================== */
 
 const clock = new THREE.Clock();
+
+// Player position at the end of the previous frame,
+// used to tell whether the player is walking (humming)
+
+const lastPlayerPosition = camera.position.clone();
 
 
 /* ========================================
@@ -313,6 +380,16 @@ function animate() {
 
     // Tour guide and children walk, gather and listen
     schoolTrip.update(delta, camera.position);
+
+    // Hum while the player moved more than 0.001 units this frame
+    const moved = camera.position.distanceTo(lastPlayerPosition) > 0.001;
+
+    setHumming(moved);
+
+    lastPlayerPosition.copy(camera.position);
+
+    // Speak an exhibit's narration when the player walks up to it
+    updateProximity(camera.position, [...paintings, ...textiles, ringDisplay], delta);
 
     renderer.render(scene, camera);
 }

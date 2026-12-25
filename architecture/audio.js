@@ -28,6 +28,10 @@ const MAX_UTTERANCE_LENGTH = 200;
 
 const VOICE_WAIT_MS = 1500;
 
+// Spoken once, right after the Start Tour button
+
+const INTRO_LINE = "Whoa, this place is huge!";
+
 
 /* ========================================
    2. STATE
@@ -59,6 +63,12 @@ let currentUtterance = null;
 // True between the start and end notifications
 
 let narrationActive = false;
+
+// True from the moment a narration is asked for until it really
+// starts. Speech waits for the voice list (up to VOICE_WAIT_MS),
+// so without this a second narration could slip in and cut it off.
+
+let narrationStarting = false;
 
 let warnedUnsupported = false;
 
@@ -232,6 +242,8 @@ export function onNarrationEnd(callback) {
 
 function notifyStart(text) {
 
+    narrationStarting = false;
+
     narrationActive = true;
 
     startListeners.forEach(callback => callback(text));
@@ -323,8 +335,14 @@ function speakSentences(sentences, index, voice, token) {
 function speakWithSynthesis(text, token) {
 
     if (text === "" || !checkSpeechSupport()) {
+
+        // Nothing will be spoken, so nothing is starting
+        narrationStarting = false;
+
         return;
     }
+
+    narrationStarting = true;
 
     waitForVoices().then(voices => {
 
@@ -352,6 +370,8 @@ function playFromFile(path, text, token) {
     const audio = new Audio(path);
 
     currentAudio = audio;
+
+    narrationStarting = true;
 
     let fellBack = false;
 
@@ -449,6 +469,8 @@ export function stopNarration() {
 
     currentUtterance = null;
 
+    narrationStarting = false;
+
     if (hasSpeech()) {
 
         try {
@@ -487,12 +509,44 @@ export function setMuted(value) {
 
         stopNarration();
     }
+
+    // Muting also silences the walking hum
+    updateHum();
 }
 
 
 export function isMuted() {
 
     return muted;
+}
+
+
+/**
+ * True while a narration is playing OR about to start (waiting
+ * for the voice list). proximity.js uses this so it never
+ * interrupts a clip; it queues the next exhibit instead.
+ */
+export function isNarrating() {
+
+    return narrationActive || narrationStarting;
+}
+
+
+/**
+ * Speak the intro line after Start Tour. It goes through the same
+ * speech code as the exhibits (speakWithSynthesis), so it fires
+ * onNarrationStart / onNarrationEnd and gets a subtitle. It does not
+ * change lastExhibit, so the panel's Replay still means an exhibit.
+ */
+export function introNarration() {
+
+    stopNarration();
+
+    if (muted) {
+        return;
+    }
+
+    speakWithSynthesis(INTRO_LINE, playToken);
 }
 
 
@@ -545,3 +599,158 @@ if (hasSpeech()) {
         // Ignore: voices will be requested again when needed
     }
 }
+
+
+/* ========================================
+   9. HUMMING WHILE WALKING
+======================================== */
+
+// There are no audio files, so the hum is synthesised with the
+// Web Audio API:
+//
+//   oscillator (sine 220 Hz) -> wobble gain -> volume gain -> speakers
+//                                   ^
+//   LFO (sine 5 Hz) -> LFO depth ---+
+//
+// The LFO slowly pushes the wobble gain up and down, which makes
+// the steady tone sound like a voice humming. The volume gain is
+// what we fade in and out.
+
+const HUM_FREQUENCY = 220;
+
+const HUM_WOBBLE_RATE = 5;
+
+const HUM_WOBBLE_DEPTH = 0.3;
+
+const HUM_VOLUME = 0.03;
+
+const HUM_FADE_SECONDS = 0.3;
+
+let humContext = null;
+
+let humVolume = null;
+
+// What main.js last told us: is the player moving?
+let walking = false;
+
+
+// Build the sound chain once, the first time it is needed.
+// Returns false if Web Audio is missing or audio is not unlocked
+// yet (before Start Tour the browser would block the sound anyway).
+
+function buildHum() {
+
+    if (humContext) {
+        return true;
+    }
+
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+    if (!unlocked || !AudioContextClass) {
+        return false;
+    }
+
+    humContext = new AudioContextClass();
+
+    const oscillator = humContext.createOscillator();
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.value = HUM_FREQUENCY;
+
+    const wobble = humContext.createGain();
+
+    wobble.gain.value = 1 - HUM_WOBBLE_DEPTH;
+
+    const lfo = humContext.createOscillator();
+
+    lfo.type = "sine";
+
+    lfo.frequency.value = HUM_WOBBLE_RATE;
+
+    const lfoDepth = humContext.createGain();
+
+    lfoDepth.gain.value = HUM_WOBBLE_DEPTH;
+
+    // Starts silent; updateHum() fades it in
+    humVolume = humContext.createGain();
+
+    humVolume.gain.value = 0;
+
+    lfo.connect(lfoDepth);
+
+    lfoDepth.connect(wobble.gain);
+
+    oscillator.connect(wobble);
+
+    wobble.connect(humVolume);
+
+    humVolume.connect(humContext.destination);
+
+    // The oscillators run forever; silence is just volume 0
+    oscillator.start();
+
+    lfo.start();
+
+    return true;
+}
+
+
+// Decide whether the hum should be heard right now and fade
+// towards that: on only while walking, not muted and no
+// narration speaking. Called whenever one of those changes.
+
+function updateHum() {
+
+    if (!buildHum()) {
+        return;
+    }
+
+    // A context made outside a click may start "suspended"
+    if (humContext.state === "suspended") {
+
+        humContext.resume();
+    }
+
+    const target = walking && !muted && !narrationActive ? HUM_VOLUME : 0;
+
+    const now = humContext.currentTime;
+
+    const gain = humVolume.gain;
+
+    // Start the ramp from the current level, so a fade that is
+    // interrupted halfway never jumps
+    gain.cancelScheduledValues(now);
+
+    gain.setValueAtTime(gain.value, now);
+
+    gain.linearRampToValueAtTime(target, now + HUM_FADE_SECONDS);
+}
+
+
+/**
+ * Called by main.js every frame with whether the player moved.
+ * Only reacts when the value changes, so it is cheap per frame.
+ *
+ * @param {boolean} isWalking - true if the player moved this frame
+ */
+export function setHumming(isWalking) {
+
+    const value = Boolean(isWalking);
+
+    if (value === walking && humContext) {
+        return;
+    }
+
+    walking = value;
+
+    updateHum();
+}
+
+
+// Pause the hum while a narration speaks, resume it afterwards
+// (updateHum checks narrationActive, which notifyStart/End set)
+
+onNarrationStart(updateHum);
+
+onNarrationEnd(updateHum);

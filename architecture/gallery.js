@@ -116,8 +116,16 @@ function createFallbackTexture(label = "Artwork") {
 /**
  * Loads an external texture onto a MeshStandardMaterial with graceful fallback.
  * Preserved export for compatibility with textiles.js and existing rear paintings.
+ *
+ * options.painting (used by createFramedPlane, i.e. the gallery paintings):
+ *  - Keeps the image at full resolution. Three.js r117 shrinks images whose
+ *    sides are not powers of two (e.g. 960x1452 -> 512x1024) so it can build
+ *    mipmaps, which makes paintings blurry. With mipmaps off and a plain
+ *    linear filter, no resize is needed.
+ *  - A missing file shows a plain grey canvas instead of the woven pattern.
+ * Without options (textiles.js) the behaviour is unchanged.
  */
-export function createImageMaterial(file, fallbackLabel = "Museum Exhibit") {
+export function createImageMaterial(file, fallbackLabel = "Museum Exhibit", options = {}) {
     const material = new THREE.MeshStandardMaterial({
         color: 0xC5AD8A,
         roughness: 0.85,
@@ -129,12 +137,22 @@ export function createImageMaterial(file, fallbackLabel = "Museum Exhibit") {
         texture => {
             texture.encoding = THREE.sRGBEncoding;
             texture.anisotropy = 8;
+            if (options.painting) {
+                texture.generateMipmaps = false;
+                texture.minFilter = THREE.LinearFilter;
+            }
             material.map = texture;
             material.color.set(0xFFFFFF);
             material.needsUpdate = true;
         },
         undefined,
         () => {
+            // One warning per missing file; the exhibit still appears
+            if (options.painting) {
+                console.warn("Missing texture: textures/" + file + " — showing a grey canvas.");
+                material.color.set(0x8C8C8C);
+                return;
+            }
             console.warn("Missing texture: textures/" + file + " — using museum fallback pattern.");
             material.map = createFallbackTexture(fallbackLabel);
             material.color.set(0xFFFFFF);
@@ -156,7 +174,7 @@ export function createFramedPlane(width, height, file, frameColor) {
 
     const canvas = new THREE.Mesh(
         new THREE.PlaneGeometry(width, height),
-        createImageMaterial(file)
+        createImageMaterial(file, "Museum Exhibit", { painting: true })
     );
     canvas.position.z = 0.05;
     canvas.receiveShadow = true;
@@ -1195,9 +1213,19 @@ function createAncientDecorativeSculpture() {
 
 
 /* ========================================
-   7. EXISTING REAR MASTERPIECE GALLERY
-   (Preserved completely unchanged — do not modify)
+   7. REAR MASTERPIECE GALLERY
+   The first three paintings are unchanged on the back wall.
+   Three more hang on the side walls and on the gallery side of
+   the partition wall (Task 4, six paintings in total).
 ======================================== */
+
+// Each painting: id, title, short description (full text lives in
+// exhibit-info.js), file in textures/, size, and where it hangs:
+//   wall: "back" (default), "left", "right" or "front"
+//         ("front" = the gallery side of the partition wall)
+//   x: position along the back/front wall, z: along a side wall.
+// Every painting is 8 units tall; widths follow the real canvas
+// proportions.
 
 const EXISTING_REAR_PAINTINGS = [
     {
@@ -1220,8 +1248,58 @@ const EXISTING_REAR_PAINTINGS = [
         description: "Johannes Vermeer, about 1665. Mauritshuis, The Hague.",
         file: "pearl-earring.jpg",
         x: 24, width: 6.75, height: 8
+    },
+
+    // Left side wall, centred, facing into the gallery (48 x 63 cm canvas)
+    {
+        id: "impression-sunrise",
+        title: "Impression, Sunrise",
+        description: "Claude Monet, 1872. Musée Marmottan Monet, Paris.",
+        file: "impression-sunrise.jpg",
+        wall: "left", z: -37.5, width: 10.5, height: 8
+    },
+
+    // Right side wall, centred, facing the Monet (130 x 185 cm canvas)
+    {
+        id: "hay-wain",
+        title: "The Hay Wain",
+        description: "John Constable, 1821. National Gallery, London.",
+        file: "hay-wain.jpg",
+        wall: "right", z: -37.5, width: 11.39, height: 8
+    },
+
+    // Partition wall, left of the doorway, opposite the Mona Lisa
+    // (91 x 73.5 cm). x = +24 on this wall is still free.
+    {
+        id: "the-scream",
+        title: "The Scream",
+        description: "Edvard Munch, 1893. National Museum, Oslo.",
+        file: "the-scream.jpg",
+        wall: "front", x: -24, width: 6.46, height: 8
     }
 ];
+
+
+// Where a painting hangs: position on the wall and which way it faces.
+// A framed plane faces +z, so it is turned to face into the room.
+// 0.4 = half the frame depth (0.2) + half the wall thickness (0.2),
+// the same offset the original back-wall paintings use.
+
+function getWallPlacement(data, centerY) {
+    const halfWidth = DIMENSIONS.width / 2;
+    const galleryZ = -DIMENSIONS.depth / 2 + DIMENSIONS.galleryDepth;
+
+    switch (data.wall) {
+        case "left":
+            return { x: -halfWidth + 0.4, y: centerY, z: data.z, rotationY: Math.PI / 2 };
+        case "right":
+            return { x: halfWidth - 0.4, y: centerY, z: data.z, rotationY: -Math.PI / 2 };
+        case "front":
+            return { x: data.x, y: centerY, z: galleryZ - 0.4, rotationY: Math.PI };
+        default:
+            return { x: data.x, y: centerY, z: -DIMENSIONS.depth / 2 + 0.4, rotationY: 0 };
+    }
+}
 
 function createRearPlaque(text) {
     const canvas = document.createElement("canvas");
@@ -1247,7 +1325,6 @@ function createRearPlaque(text) {
 }
 
 function createExistingRearPaintings(scene) {
-    const wallZ = -DIMENSIONS.depth / 2 + 0.4;
     const centerY = 7.5;
 
     return EXISTING_REAR_PAINTINGS.map(data => {
@@ -1259,7 +1336,9 @@ function createExistingRearPaintings(scene) {
         plaque.position.set(0, -data.height / 2 - 1.3, 0.05);
         painting.add(plaque);
 
-        painting.position.set(data.x, centerY, wallZ);
+        const place = getWallPlacement(data, centerY);
+        painting.position.set(place.x, place.y, place.z);
+        painting.rotation.y = place.rotationY;
         painting.name = data.title;
         painting.userData = {
             id: data.id,

@@ -187,6 +187,51 @@ export const EXHIBIT_INFO = {
         narration:
             "She glanced over her shoulder 350 years ago and still hasn't finished turning.",
         audioPath: ""
+    },
+
+    // Image: textures/impression-sunrise.jpg (left side wall)
+    "impression-sunrise": {
+        title: "Impression, Sunrise",
+        description:
+            "Claude Monet painted the harbour of Le Havre at dawn in " +
+            "1872, with quick, loose brushstrokes and an orange sun " +
+            "glowing through the mist. Shown in Paris in 1874, its " +
+            "title gave Impressionism its name, after a critic mocked " +
+            "the painters as \"Impressionists\". The original is in " +
+            "the Musée Marmottan Monet, Paris.",
+        narration:
+            "This painting named a whole art movement? I painted a fence once. Nobody named anything after it.",
+        audioPath: ""
+    },
+
+    // Image: textures/hay-wain.jpg (right side wall)
+    "hay-wain": {
+        title: "The Hay Wain",
+        description:
+            "John Constable painted The Hay Wain in 1821. It shows a " +
+            "horse-drawn hay cart crossing the River Stour near " +
+            "Flatford Mill in Suffolk, England, close to where the " +
+            "artist grew up. A masterpiece of English Romantic " +
+            "landscape painting, it hangs in the National Gallery, London.",
+        narration:
+            "Parking a cart in the middle of a river? Bold. Still looks more relaxing than traffic.",
+        audioPath: ""
+    },
+
+    // Image: textures/the-scream.jpg (partition wall, opposite the Mona Lisa)
+    // Munch made several versions; this text refers to the best-known
+    // painted version of 1893 (tempera and crayon on cardboard).
+    "the-scream": {
+        title: "The Scream",
+        description:
+            "Norwegian artist Edvard Munch created The Scream in 1893. " +
+            "Its anguished figure beneath a swirling, blood-orange sky " +
+            "became an icon of Expressionism, art that shows feelings " +
+            "rather than appearances. Munch made several versions; the " +
+            "best-known painted one is in the National Museum in Oslo, Norway.",
+        narration:
+            "That's exactly the face I make when I check my exam results. Nice to know I'm not alone.",
+        audioPath: ""
     }
 };
 

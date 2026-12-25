@@ -5,9 +5,13 @@ import {
     replayNarration,
     setMuted,
     isMuted,
+    unlockAudio,
+    introNarration,
     onNarrationStart,
     onNarrationEnd
 } from "./audio.js";
+
+import { startMusic } from "./music.js";
 
 
 /* ========================================
@@ -29,6 +33,19 @@ const replayButton = document.getElementById("info-replay");
 const muteButton = document.getElementById("info-mute");
 
 const panelSubtitle = document.getElementById("info-subtitle");
+
+// Title card with the Start Tour button, and the subtitle line
+// near the bottom of the screen
+
+const titleCard = document.getElementById("museum-title");
+
+const startButton = document.getElementById("start-tour");
+
+const screenSubtitle = document.getElementById("subtitle");
+
+// Becomes true once Start Tour is pressed (proximity.js waits for it)
+
+let tourStarted = false;
 
 
 // Fallback text for missing or empty exhibit data
@@ -104,6 +121,14 @@ export function showInfoPanel(exhibit) {
 export function hideInfoPanel() {
 
     panel.classList.remove("visible");
+}
+
+
+// Is the info panel on screen? proximity.js stays quiet while it is
+
+export function isInfoPanelOpen() {
+
+    return panel.classList.contains("visible");
 }
 
 
@@ -195,4 +220,83 @@ onNarrationEnd(() => {
     panelSubtitle.classList.remove("visible");
 
     panelSubtitle.textContent = "";
+});
+
+
+/* ========================================
+   7. START TOUR BUTTON
+======================================== */
+
+export function isTourStarted() {
+
+    return tourStarted;
+}
+
+
+/**
+ * Wire the Start Tour button. Everything that needs the user's
+ * click happens inside this one click handler, because browsers
+ * allow sound and pointer lock only during a real click:
+ *  1. unlockAudio()  - lets text-to-speech play
+ *  2. controls.lock() - captures the mouse, as camera.js does
+ *  3. hide the title card
+ *  4. startMusic()   - background piano (it used to start on the
+ *                      first click anywhere)
+ *  5. introNarration() - "Whoa, this place is huge!"
+ *
+ * @param {PointerLockControls} controls - from createControls()
+ */
+export function initStartTour(controls) {
+
+    startButton.addEventListener("click", event => {
+
+        // camera.js also locks on any page click; stopping the
+        // event here keeps it to one lock request
+        event.stopPropagation();
+
+        if (tourStarted) {
+            return;
+        }
+
+        tourStarted = true;
+
+        unlockAudio();
+
+        controls.lock();
+
+        titleCard.classList.add("hidden");
+
+        startMusic();
+
+        introNarration();
+    });
+}
+
+
+/* ========================================
+   8. ON-SCREEN SUBTITLE
+======================================== */
+
+// Narration that is not shown in the panel (the intro line and
+// proximity narration) appears near the bottom of the screen.
+// When the panel is open it already shows the words, so the
+// bottom line stays hidden. textContent keeps it plain text.
+
+onNarrationStart(text => {
+
+    if (isInfoPanelOpen()) {
+        return;
+    }
+
+    screenSubtitle.textContent = text;
+
+    screenSubtitle.classList.add("visible");
+});
+
+
+onNarrationEnd(() => {
+
+    screenSubtitle.classList.remove("visible");
+
+    screenSubtitle.textContent = "";
 });

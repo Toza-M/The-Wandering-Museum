@@ -12,6 +12,11 @@ import { COLORS, DIMENSIONS } from "./config.js";
  * Main Hall lighting presets (affecting ONLY the Main Hall).
  * The separate rear Masterpiece Gallery lighting is NEVER modified.
  */
+// The L key and the Lighting button switch between "normal" and "gallery".
+//   normal:  the original daylight look; exhibit spotlights are OFF (0).
+//   gallery: dimmer ambient, fill and sun light, exhibit spotlights ON,
+//            so the Main Hall exhibits stand out like in a real gallery.
+// The sun keeps casting shadows in both modes.
 export const LIGHTING_MODES = {
     normal: {
         label: "Warm Museum Daylight",
@@ -19,7 +24,7 @@ export const LIGHTING_MODES = {
         hemisphereIntensity: 0.20,
         sunIntensity: 1.05,
         hallPointIntensity: 0.45,
-        spotlightIntensity: 1.15
+        spotlightIntensity: 0
     },
     evening: {
         label: "Evening Gallery Atmosphere",
@@ -30,7 +35,7 @@ export const LIGHTING_MODES = {
         spotlightIntensity: 1.55
     },
     gallery: {
-        label: "Dimmed Main Hall",
+        label: "Gallery Spotlights",
         ambientIntensity: 0.20,
         hemisphereIntensity: 0.14,
         sunIntensity: 0.65,
@@ -216,6 +221,19 @@ export function setupLighting(scene, renderer = null) {
     const mainHallSpotlights = [];
 
     // 5. Main Hall lighting mode setter (does NOT modify rear Masterpiece Gallery lights)
+    //
+    // setMode(mode) switches the lighting to one of LIGHTING_MODES:
+    //  1. Look up the preset (unknown names fall back to "normal").
+    //  2. Copy its brightness values onto the lights that already exist:
+    //     ambient, hemisphere fill, sun, the 8 hall point lights and
+    //     the exhibit spotlights.
+    //  3. Return the mode now active, so callers can show its name.
+    // It only changes .intensity; no light is added or removed. Three.js
+    // rebuilds its shaders whenever the NUMBER of lights changes, so
+    // keeping the same lights and changing brightness makes switching
+    // instant. The rear gallery point lights are never touched.
+    // It is defined inside setupLighting so it can reach these lights,
+    // and it is returned at the end so main.js can call it.
     function setMode(mode) {
         const preset = LIGHTING_MODES[mode] || LIGHTING_MODES.normal;
         currentMode = LIGHTING_MODES[mode] ? mode : "normal";
@@ -253,11 +271,36 @@ export function setupLighting(scene, renderer = null) {
         }
     }
 
-    // Phase 2 registration hook to attach Main Hall spotlights
+    // Phase 2 registration hook to attach Main Hall spotlights.
+    // A new spotlight starts at the current mode's brightness
+    // (so it is dark in "normal" and lit in "gallery").
     function addMainHallSpotlight(targetPosition, options = {}) {
         const spot = createMainHallSpotlight(scene, targetPosition, options);
+        spot.intensity = LIGHTING_MODES[currentMode].spotlightIntensity;
         mainHallSpotlights.push(spot);
         return spot;
+    }
+
+    // One spotlight above each Main Hall exhibit. Positions come from the
+    // exhibits themselves (the centre of each one's bounding box), so a
+    // moved or newly added exhibit is lit automatically. Exhibits behind
+    // the partition wall (the rear gallery paintings) are skipped, because
+    // the rear gallery has its own lights. Spotlights do not cast shadows:
+    // every shadow-casting light renders the scene once more per frame;
+    // the sun already provides the shadows.
+    function addExhibitSpotlights(exhibits) {
+        const partitionZ = -DIMENSIONS.depth / 2 + DIMENSIONS.galleryDepth;
+
+        exhibits.filter(Boolean).forEach(exhibit => {
+            const center = new THREE.Box3().setFromObject(exhibit)
+                .getCenter(new THREE.Vector3());
+
+            if (center.z > partitionZ) {
+                addMainHallSpotlight(center);
+            }
+        });
+
+        return mainHallSpotlights.length;
     }
 
     return {
@@ -271,6 +314,7 @@ export function setupLighting(scene, renderer = null) {
         setMode,
         toggleMode,
         setShadowQuality,
-        addMainHallSpotlight
+        addMainHallSpotlight,
+        addExhibitSpotlights
     };
 }
